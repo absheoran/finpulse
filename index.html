@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FinPulse — Shared Interactive Expense Tracker</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FinPulse" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Crect x='14' y='18' width='36' height='28' rx='6' fill='%23fff'/%3E%3Crect x='40' y='27' width='12' height='10' rx='5' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -59,6 +67,12 @@
 
       <!-- Sync Status, Month & Currency Controls -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="installAppBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install App</span>
+          <span class="sm:hidden">Install</span>
+        </button>
+
         <button id="syncStatusBtn" type="button" title="Shared sync settings" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">
           <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="syncStatusText" class="hidden md:inline">Local Only</span>
@@ -90,7 +104,7 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 sm:pb-8 space-y-5">
     <!-- Sample Data Notice Banner -->
     <div id="sampleBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-indigo-900">
       <div class="flex items-center gap-2">
@@ -594,6 +608,29 @@
       </div>
     </section>
   </main>
+
+  <!-- Mobile Bottom App Navigation Bar -->
+  <nav id="mobileBottomNav" aria-label="Mobile Navigation" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 items-center shadow-lg">
+    <button type="button" data-mobile-tab="overview" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-[10px] font-semibold text-indigo-600">
+      <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+      <span>Overview</span>
+    </button>
+    <button type="button" data-mobile-tab="transactions" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-[10px] font-medium text-slate-500">
+      <i data-lucide="list" class="w-5 h-5 mb-0.5"></i>
+      <span>History</span>
+    </button>
+    <button id="mobileFabAddBtn" type="button" aria-label="Add Expense" class="mx-auto -mt-5 w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md flex items-center justify-center border-4 border-white transition">
+      <i data-lucide="plus" class="w-6 h-6"></i>
+    </button>
+    <button type="button" data-mobile-tab="budgets" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-[10px] font-medium text-slate-500">
+      <i data-lucide="target" class="w-5 h-5 mb-0.5"></i>
+      <span>Budgets</span>
+    </button>
+    <button type="button" data-mobile-tab="sync" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-[10px] font-medium text-slate-500">
+      <i data-lucide="cloud" class="w-5 h-5 mb-0.5"></i>
+      <span>Sync</span>
+    </button>
+  </nav>
 
   <!-- Add / Edit Expense Modal -->
   <div id="expenseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
@@ -1745,6 +1782,13 @@ function doPost(e) {
         ['overview', 'transactions', 'budgets', 'sync', 'data'].forEach((name) => {
           document.getElementById(`view-${name}`).classList.toggle('hidden', name !== tabName);
         });
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-mobile-tab') === tabName;
+          btn.classList.toggle('text-indigo-600', isMatch);
+          btn.classList.toggle('font-semibold', isMatch);
+          btn.classList.toggle('text-slate-500', !isMatch);
+          btn.classList.toggle('font-medium', !isMatch);
+        });
         renderAll();
       }
 
@@ -1965,6 +2009,40 @@ function doPost(e) {
         // Tabs
         document.querySelectorAll('.tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Mobile bottom nav
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            switchTab(btn.getAttribute('data-mobile-tab'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        document.getElementById('mobileFabAddBtn').addEventListener('click', () => openExpenseModal(null));
+
+        // PWA Install prompt (Android Chrome / Desktop Edge & Chrome)
+        let deferredInstallPrompt = null;
+        const installBtn = document.getElementById('installAppBtn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          installBtn.classList.remove('hidden');
+        });
+        installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('FinPulse installed on your device!');
+            }
+          } catch (_) {}
+          deferredInstallPrompt = null;
+          installBtn.classList.add('hidden');
+        });
+        window.addEventListener('appinstalled', () => {
+          installBtn.classList.add('hidden');
+          showToast('FinPulse App ready on your home screen!');
         });
 
         // Shortcut links
@@ -2413,6 +2491,11 @@ function doPost(e) {
       if (syncConfig.url) {
         restartAutoSyncTimer();
         pullFromSheet(true);
+      }
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
       }
     })();
   </script>
