@@ -1,13 +1,13 @@
 {
-  "name": "FinPulse \u2014 Shared Expense Tracker",
+  "name": "FinPulse \u2014 Shared Expense Manager",
   "short_name": "FinPulse",
-  "description": "Shared household expense tracker with live Google Sheets sync",
+  "description": "Zoho Expense-style shared household expense tracker with live Google Sheets sync",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8fafc",
-  "theme_color": "#4f46e5",
+  "background_color": "#f4f6fa",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "icon-192.png",
