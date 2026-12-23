@@ -1302,75 +1302,7 @@
         <input id="modalTxId" type="hidden" />
         <input id="modalEntryMode" type="hidden" value="standard" />
 
-        <!-- Zoho-Style Expense Mode Tabs -->
-        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-          <button type="button" data-entry-mode="standard" class="entry-mode-btn bg-white text-blue-700 shadow-sm py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5">
-            <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
-            Standard
-          </button>
-          <button type="button" data-entry-mode="itemized" class="entry-mode-btn text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5">
-            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-            Itemize
-          </button>
-          <button type="button" data-entry-mode="mileage" class="entry-mode-btn text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5">
-            <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
-            Mileage
-          </button>
-        </div>
 
-        <!-- Mileage Calculator Panel (shown in Mileage mode) -->
-        <div id="mileagePanel" class="hidden rounded-xl bg-blue-50/70 border border-blue-200 p-3.5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-              <i data-lucide="car" class="w-4 h-4 text-blue-600"></i>
-              Mileage / Fuel Calculator
-            </span>
-            <div class="flex items-center gap-1 text-[11px]">
-              <button type="button" data-vehicle="Car" data-rate="12" class="vehicle-preset-btn px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-700 font-semibold hover:bg-blue-100">Car ₹12/km</button>
-              <button type="button" data-vehicle="Two-Wheeler" data-rate="5" class="vehicle-preset-btn px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-700 font-semibold hover:bg-blue-100">Bike ₹5/km</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-2.5">
-            <div>
-              <label for="mileageStartOdo" class="block text-[11px] font-semibold text-slate-700 mb-1">Start Odo (opt)</label>
-              <input id="mileageStartOdo" type="number" step="0.1" min="0" placeholder="e.g., 14200" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label for="mileageEndOdo" class="block text-[11px] font-semibold text-slate-700 mb-1">End Odo (opt)</label>
-              <input id="mileageEndOdo" type="number" step="0.1" min="0" placeholder="e.g., 14242" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label for="mileageDistance" class="block text-[11px] font-semibold text-slate-700 mb-1">Distance (km) *</label>
-              <input id="mileageDistance" type="number" step="0.1" min="0" placeholder="0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5 items-center">
-            <div>
-              <label for="mileageRate" class="block text-[11px] font-semibold text-slate-700 mb-1">Rate per km</label>
-              <input id="mileageRate" type="number" step="0.5" min="0" value="12" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div class="text-right pt-3">
-              <div class="text-[11px] text-slate-500">Calculated Total</div>
-              <div id="mileageCalcTotal" class="text-sm font-bold text-blue-700 tabular-nums">₹0</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Itemized Line Items Panel (shown in Itemize mode) -->
-        <div id="itemizedPanel" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800">Split Bill Across Categories</span>
-            <button id="addLineItemBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800">
-              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-              Add Line
-            </button>
-          </div>
-          <div id="lineItemsContainer" class="space-y-2"></div>
-          <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
-            <span class="text-slate-500">Itemized Sum (auto-fills Amount)</span>
-            <span id="itemizedSumLabel" class="font-bold text-slate-900 tabular-nums">₹0</span>
-          </div>
-        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="modalTitle" class="block text-xs font-semibold text-slate-700 mb-1">Description *</label>
@@ -4101,70 +4033,12 @@ function doPost(e) {
         }
       }
 
-      function setModalEntryMode(mode) {
-        document.getElementById('modalEntryMode').value = mode;
-        document.querySelectorAll('.entry-mode-btn').forEach((btn) => {
-          const active = btn.getAttribute('data-entry-mode') === mode;
-          btn.className = 'entry-mode-btn py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5 ' +
-            (active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900');
-        });
-        document.getElementById('mileagePanel').classList.toggle('hidden', mode !== 'mileage');
-        document.getElementById('itemizedPanel').classList.toggle('hidden', mode !== 'itemized');
-
-        if (mode === 'mileage') {
-          document.getElementById('modalCategory').value = 'Transport';
-          recalcMileageTotal();
-        } else if (mode === 'itemized') {
-          if (modalLineItems.length === 0) {
-            const curAmt = parseFloat(document.getElementById('modalAmount').value) || '';
-            modalLineItems = [
-              { desc: 'Item 1', category: document.getElementById('modalCategory').value || 'Groceries', amount: curAmt },
-              { desc: 'Item 2', category: 'Other', amount: '' }
-            ];
-          }
-          renderLineItems();
-        }
-      }
-
-      function renderLineItems() {
-        const container = document.getElementById('lineItemsContainer');
-        const catOpts = (selected) => CATEGORIES.map((c) => `<option value="${escapeHtml(c.name)}" ${c.name === selected ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
-        container.innerHTML = modalLineItems.map((li, idx) => `
-          <div class="grid grid-cols-12 gap-1.5 items-center" data-li-idx="${idx}">
-            <input type="text" data-li-field="desc" data-li-idx="${idx}" value="${escapeHtml(li.desc || '')}" placeholder="Item name" class="col-span-5 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <select data-li-field="category" data-li-idx="${idx}" class="col-span-4 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">${catOpts(li.category)}</select>
-            <input type="number" step="0.01" min="0" data-li-field="amount" data-li-idx="${idx}" value="${li.amount === '' ? '' : li.amount}" placeholder="0" class="col-span-2 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums text-right focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <button type="button" data-remove-li="${idx}" title="Remove line" class="col-span-1 flex items-center justify-center p-1 text-slate-400 hover:text-rose-600">✕</button>
-          </div>
-        `).join('');
-        updateItemizedSum();
-      }
-
-      function updateItemizedSum() {
-        const sum = modalLineItems.reduce((s, li) => s + (parseFloat(li.amount) || 0), 0);
-        const rounded = Math.round(sum * 100) / 100;
-        document.getElementById('itemizedSumLabel').textContent = formatCurrency(rounded);
-        if (document.getElementById('modalEntryMode').value === 'itemized' && rounded > 0) {
-          document.getElementById('modalAmount').value = rounded;
-          checkModalDuplicateLive();
-        }
-      }
-
-      function recalcMileageTotal() {
-        const startOdo = parseFloat(document.getElementById('mileageStartOdo').value);
-        const endOdo = parseFloat(document.getElementById('mileageEndOdo').value);
-        const distInput = document.getElementById('mileageDistance');
-        if (!isNaN(startOdo) && !isNaN(endOdo) && endOdo > startOdo) {
-          distInput.value = Math.round((endOdo - startOdo) * 10) / 10;
-        }
-        const dist = parseFloat(distInput.value) || 0;
-        const rate = parseFloat(document.getElementById('mileageRate').value) || 0;
-        const total = Math.round(dist * rate * 100) / 100;
-        document.getElementById('mileageCalcTotal').textContent = formatCurrency(total);
-        if (document.getElementById('modalEntryMode').value === 'mileage' && total > 0) {
-          document.getElementById('modalAmount').value = total;
-          checkModalDuplicateLive();
-        }
+      function setModalEntryMode() {
+        document.getElementById('modalEntryMode').value = 'standard';
+        const amtInput = document.getElementById('modalAmount');
+        if (amtInput) amtInput.readOnly = false;
+        const catSel = document.getElementById('modalCategory');
+        if (catSel) catSel.disabled = false;
       }
 
       function checkModalDuplicateLive() {
@@ -4198,7 +4072,7 @@ function doPost(e) {
           payment: document.getElementById('modalPayment').value,
           merchant: document.getElementById('modalMerchant').value,
           reportName: document.getElementById('modalReport').value,
-          receipt: currentModalReceipt
+          receipt: pendingReceiptDataUrl
         });
         if (issues.length === 0) {
           box.classList.add('hidden');
@@ -4242,18 +4116,8 @@ function doPost(e) {
           document.getElementById('modalReimbStatus').value = reimb.status || 'unclaimed';
           toggleReimbDetailsUI();
           setModalReceiptPreview(existingTx.receipt || '');
-          modalLineItems = Array.isArray(existingTx.items) ? existingTx.items.map((x) => ({ ...x })) : [];
-          if (existingTx.mileage && existingTx.mileage.distanceKm > 0) {
-            document.getElementById('mileageStartOdo').value = existingTx.mileage.startOdo || '';
-            document.getElementById('mileageEndOdo').value = existingTx.mileage.endOdo || '';
-            document.getElementById('mileageDistance').value = existingTx.mileage.distanceKm || '';
-            document.getElementById('mileageRate').value = existingTx.mileage.ratePerKm || 12;
-            setModalEntryMode('mileage');
-          } else if (modalLineItems.length > 0) {
-            setModalEntryMode('itemized');
-          } else {
-            setModalEntryMode('standard');
-          }
+          modalLineItems = [];
+          setModalEntryMode('standard');
           document.getElementById('modalDuplicateWarning').classList.add('hidden');
           document.getElementById('modalForceDuplicate').checked = false;
         } else {
@@ -4277,11 +4141,6 @@ function doPost(e) {
           document.getElementById('modalReimbFrom').value = '';
           document.getElementById('modalReimbStatus').value = 'unclaimed';
           toggleReimbDetailsUI();
-          document.getElementById('mileageStartOdo').value = '';
-          document.getElementById('mileageEndOdo').value = '';
-          document.getElementById('mileageDistance').value = '';
-          document.getElementById('mileageRate').value = '12';
-          document.getElementById('mileageCalcTotal').textContent = formatCurrency(0);
           modalLineItems = [];
           setModalEntryMode('standard');
           setModalReceiptPreview('');
@@ -5007,38 +4866,9 @@ function doPost(e) {
             status: document.getElementById('modalReimbStatus').value || 'unclaimed'
           };
 
-          let items = [];
-          let mileage = null;
-          let finalAmount = parseFloat(document.getElementById('modalAmount').value);
-
-          if (mode === 'itemized') {
-            items = modalLineItems
-              .map((li) => ({
-                desc: (li.desc || '').trim() || 'Line item',
-                category: li.category || 'Other',
-                amount: Math.round((parseFloat(li.amount) || 0) * 100) / 100
-              }))
-              .filter((li) => li.amount > 0);
-            if (items.length === 0) {
-              showToast('Add at least one itemized line with an amount > 0');
-              return;
-            }
-            finalAmount = Math.round(items.reduce((s, li) => s + li.amount, 0) * 100) / 100;
-          } else if (mode === 'mileage') {
-            const dist = parseFloat(document.getElementById('mileageDistance').value) || 0;
-            const rate = parseFloat(document.getElementById('mileageRate').value) || 0;
-            if (dist <= 0 || rate <= 0) {
-              showToast('Enter a valid distance (km) and rate per km');
-              return;
-            }
-            finalAmount = Math.round(dist * rate * 100) / 100;
-            mileage = {
-              startOdo: parseFloat(document.getElementById('mileageStartOdo').value) || null,
-              endOdo: parseFloat(document.getElementById('mileageEndOdo').value) || null,
-              distanceKm: dist,
-              ratePerKm: rate
-            };
-          }
+          const items = [];
+          const mileage = null;
+          const finalAmount = parseFloat(document.getElementById('modalAmount').value);
 
           const txData = {
             title: document.getElementById('modalTitle').value,
@@ -5046,7 +4876,7 @@ function doPost(e) {
             reportName: document.getElementById('modalReport').value,
             amount: finalAmount,
             date: document.getElementById('modalDate').value,
-            category: mode === 'itemized' ? items[0].category : document.getElementById('modalCategory').value,
+            category: document.getElementById('modalCategory').value,
             payment: document.getElementById('modalPayment').value,
             addedBy: document.getElementById('modalMember').value,
             notes: document.getElementById('modalNotes').value,
@@ -5136,59 +4966,7 @@ function doPost(e) {
           renderTransactionsView(getMonthTransactions());
           if (window.lucide) window.lucide.createIcons();
         });
-        // Module 1: Modal mode tabs, Line Items, Mileage, Quick Tags, Reimbursable, Duplicate Live Check
-        document.querySelectorAll('.entry-mode-btn').forEach((btn) => {
-          btn.addEventListener('click', () => setModalEntryMode(btn.getAttribute('data-entry-mode')));
-        });
-
-        document.getElementById('addLineItemBtn').addEventListener('click', () => {
-          modalLineItems.push({ desc: `Item ${modalLineItems.length + 1}`, category: 'Other', amount: '' });
-          renderLineItems();
-        });
-
-        document.getElementById('lineItemsContainer').addEventListener('input', (e) => {
-          const idx = parseInt(e.target.getAttribute('data-li-idx'), 10);
-          const field = e.target.getAttribute('data-li-field');
-          if (!isNaN(idx) && field && modalLineItems[idx]) {
-            modalLineItems[idx][field] = e.target.value;
-            if (field === 'amount') updateItemizedSum();
-          }
-        });
-
-        document.getElementById('lineItemsContainer').addEventListener('change', (e) => {
-          const idx = parseInt(e.target.getAttribute('data-li-idx'), 10);
-          const field = e.target.getAttribute('data-li-field');
-          if (!isNaN(idx) && field && modalLineItems[idx]) {
-            modalLineItems[idx][field] = e.target.value;
-          }
-        });
-
-        document.getElementById('lineItemsContainer').addEventListener('click', (e) => {
-          const btn = e.target.closest('button[data-remove-li]');
-          if (!btn) return;
-          const idx = parseInt(btn.getAttribute('data-remove-li'), 10);
-          if (modalLineItems.length > 1) {
-            modalLineItems.splice(idx, 1);
-            renderLineItems();
-          } else {
-            showToast('Keep at least 1 line item (or switch to Standard)');
-          }
-        });
-
-        ['mileageStartOdo', 'mileageEndOdo', 'mileageDistance', 'mileageRate'].forEach((id) => {
-          document.getElementById(id).addEventListener('input', recalcMileageTotal);
-        });
-
-        document.querySelectorAll('.vehicle-preset-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.getElementById('mileageRate').value = btn.getAttribute('data-rate');
-            if (!document.getElementById('modalTitle').value.trim()) {
-              document.getElementById('modalTitle').value = `${btn.getAttribute('data-vehicle')} Commute`;
-            }
-            recalcMileageTotal();
-          });
-        });
-
+        // Modal Quick Tags, Reimbursable, Duplicate & Policy Live Check
         document.querySelectorAll('.quick-tag-chip').forEach((chip) => {
           chip.addEventListener('click', () => {
             const tag = chip.getAttribute('data-quick-tag');
