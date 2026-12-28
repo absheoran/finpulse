@@ -113,6 +113,7 @@ section + section { margin-top: 36px; }
 .sub { font-size: 15px; color: var(--muted); text-wrap: pretty; }
 
 .note { background: var(--soft); border-radius: 16px; padding: 14px 16px; margin-bottom: 20px; }
+.note .btn.quiet { background: var(--raised); }
 .note p + div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .day { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0 4px; font-weight: 700; font-size: 17px; }
@@ -531,6 +532,12 @@ const cleanTx = (t) => ({
 const cleanAll = (list) => list.filter((t) => t && t.id && SAMPLE_TX[t.id] !== Number(t.amount)).map(cleanTx);
 const cleanBills = (list) => (Array.isArray(list) ? list : []).filter((b) => b && b.id && SAMPLE_BILLS[b.id] !== Number(b.amount));
 
+const dropSampleBudget = (s, old) => {
+  if (!old || !old.isSample) return;
+  if (old.monthlyBudget === 45000) s.monthlyBudget = 0;
+  if (Object.values(old.categoryBudgets || {}).join() === SAMPLE_LIMITS) s.categoryBudgets = {};
+};
+
 function openState() {
   const raw = load(KEY.state, null);
   const old = raw && Array.isArray(raw.transactions) ? raw : null;
@@ -541,13 +548,11 @@ function openState() {
   };
   s.transactions = cleanAll(old ? old.transactions : []);
   s.recurringBills = cleanBills(s.recurringBills);
-  if (old && old.isSample) {
-    if (old.monthlyBudget === 45000) s.monthlyBudget = 0;
-    if (Object.values(old.categoryBudgets || {}).join() === SAMPLE_LIMITS) s.categoryBudgets = {};
-  }
+  dropSampleBudget(s, old);
   if (!Array.isArray(s.accounts) || !s.accounts.length) {
     s.accounts = ['UPI', 'Credit Card', 'Debit Card', 'Cash', 'Net Banking'].map((name, i) => ({ id: 'acc_' + i, name }));
   }
+  if (!prefs.migrated && s.transactions.length) prefs.found = s.transactions.length;
   prefs.migrated = true;
   store(KEY.prefs, prefs);
   return s;
@@ -564,8 +569,9 @@ const entries = () => (prefs.onlyMine ? state.transactions.filter(isMine) : stat
 const savedAt = (t) => Number((String(t.id).match(/\d{13}/) || [0])[0]);
 const newestFirst = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : savedAt(b) - savedAt(a));
 
+const write = () => store(KEY.state, state) && store(KEY.outbox, outbox);
 function persist() {
-  const ok = store(KEY.state, state) && store(KEY.outbox, outbox);
+  const ok = write();
   if (!ok) toast('Storage on this device is full. Remove some bill photos in old entries, or save a backup from Settings.');
   return ok;
 }
@@ -574,7 +580,16 @@ function saveSettings() { if (cloud.url) outbox.settings = ++outbox.n; persist()
 function putTx(tx) {
   const i = state.transactions.findIndex((t) => t.id === tx.id);
   if (i < 0) state.transactions.unshift(tx); else state.transactions[i] = tx;
-  queue(tx.id, 'put'); persist(); render(); syncSoon();
+  queue(tx.id, 'put');
+  let warning = '';
+  if (!write()) {
+    // Photos are the only large thing kept here. Give this one up rather than lose the expense.
+    const had = String(tx.receipt).startsWith('data:');
+    if (had) tx.receipt = '';
+    warning = had && write() ? 'Saved without the photo, because storage on this device is full.' : 'Not saved. Storage on this device is full. Remove some bill photos from old entries.';
+  }
+  render(); syncSoon();
+  return warning;
 }
 function removeTx(id) {
   state.transactions = state.transactions.filter((t) => t.id !== id);
@@ -589,6 +604,8 @@ const newTx = (t) => ({
 /* =====================================================================
    4. The finance: what is spent, what is promised to bills, what is safe
    ===================================================================== */
+/* What was spent before the app was installed, entered as one amount in the first month. */
+const OPENING = 'Spent before FinPulse';
 const inMonth = (key) => entries().filter((t) => t.date.startsWith(key));
 const paymentFor = (bill, list) => list.find((t) => t.recurringBillId === bill.id)
   || list.find((t) => t.title.trim().toLowerCase() === bill.title.trim().toLowerCase());
@@ -597,10 +614,10 @@ function facts(key) {
   const list = inMonth(key), now = today(), days = daysIn(key);
   const isNow = key === now.slice(0, 7);
   const day = isNow ? Number(now.slice(8)) : key < now ? days : 0;
-  const bills = (state.recurringBills || []).map((b) => ({ ...b, amount: Number(b.amount) || 0, dueDay: Math.min(days, Number(b.dueDay) || 1), paid: paymentFor(b, list) }))
+  const bills = (state.recurringBills || []).filter((b) => !b.month || Number(b.month) === Number(key.slice(5))).map((b) => ({ ...b, amount: Number(b.amount) || 0, dueDay: Math.min(days, Number(b.dueDay) || 1), paid: paymentFor(b, list) }))
     .sort((a, b) => a.dueDay - b.dueDay);
   const billTx = new Set(bills.map((b) => b.paid).filter(Boolean));
-  list.forEach((t) => { if (t.recurringBillId) billTx.add(t); });
+  list.forEach((t) => { if (t.recurringBillId || t.title === OPENING) billTx.add(t); });
   const everyday = list.filter((t) => !billTx.has(t));
   const spent = total(list), billsPaid = total([...billTx]);
   const due = isNow ? total(bills.filter((b) => !b.paid)) : 0;
@@ -611,7 +628,11 @@ function facts(key) {
   const pool = budget - billsPaid - due;
   const allowance = (pool - (total(everyday) - spentToday)) / daysLeft;
   const perDay = Array.from({ length: days }, (_, i) => total(everyday.filter((t) => t.date === `${key}-${pad(i + 1)}`)));
-  return { key, list, days, day, isNow, bills, everyday, spent, due, budget, daysLeft, spentToday, allowance, perDay,
+  // In the very first month, days before the first entry are unknown, not free.
+  const isFirst = !entries().some((t) => t.date < key);
+  const firstDay = isFirst && everyday.length ? Math.min(...everyday.map((t) => Number(t.date.slice(8)) || 1)) : 1;
+  const seen = Math.max(1, day - firstDay + 1);
+  return { key, list, days, day, isNow, bills, everyday, seen, spent, due, budget, daysLeft, spentToday, allowance, perDay,
     leftToday: allowance - spentToday, left: budget - spent - due, even: Math.max(0, pool / days) };
 }
 
@@ -619,9 +640,9 @@ function facts(key) {
    weighted with the past three months, which count as five days of evidence. */
 function forecast(f) {
   const past = [1, 2, 3].map((n) => facts(addMonths(f.key, -n))).filter((p) => p.list.length);
-  const prior = past.length ? past.reduce((s, p) => s + total(p.everyday) / p.days, 0) / past.length : 0;
+  const prior = past.length ? past.reduce((s, p) => s + total(p.everyday) / p.seen, 0) / past.length : 0;
   const w = past.length ? 5 : 0;
-  const rate = (total(f.everyday) + prior * w) / (f.day + w || 1);
+  const rate = (total(f.everyday) + prior * w) / (f.seen + w);
   return { rate, end: f.spent + f.due + rate * (f.days - f.day), usesPast: w > 0 };
 }
 
@@ -646,7 +667,7 @@ function byCategory(list) {
 let syncing = false, syncTimer = 0, syncError = '';
 const pending = () => Object.keys(outbox.tx).length + (outbox.settings ? 1 : 0);
 const syncSoon = () => { if (cloud.url) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); } };
-const SETTINGS = ['currency', 'monthlyBudget', 'categoryBudgets', 'members', 'reports', 'recurringBills', 'accounts', 'policyRules', 'customMerchants', 'customCategories', 'customDescriptions'];
+const SETTINGS = ['currency', 'monthlyBudget', 'monthlyIncome', 'monthlySaving', 'categoryBudgets', 'members', 'reports', 'recurringBills', 'accounts', 'policyRules', 'customMerchants', 'customCategories', 'customDescriptions'];
 const settingsNow = () => Object.fromEntries(SETTINGS.filter((k) => state[k] !== undefined).map((k) => [k, state[k]]));
 
 async function call(body) {
@@ -735,6 +756,7 @@ function paintSync() {
 /* =====================================================================
    6. Screens
    ===================================================================== */
+let installer = null;                              // the browser's own install prompt, when it offers one
 const view = { tab: 'home', month: today().slice(0, 7), day: '', cat: '', search: null, lastToday: today() };
 
 function render() {
@@ -813,17 +835,34 @@ const ledger = (list) => {
   return [...days].map(([d, rows]) => `<div class="day"><span>${esc(/^\d{4}-\d\d-\d\d$/.test(d) ? dayName(d) : 'No date')}</span><span class="num">${money(total(rows))}</span></div>${rows.map(txRow).join('')}`).join('');
 };
 
+const card = (title, text, yes, act, no, noAct) => `<div class="note"><p><b>${title}</b> ${text}</p><div>${yes ? `<button type="button" class="btn small" data-act="${act}">${yes}</button>` : ''}<button type="button" class="btn small quiet" data-act="${noAct}">${no}</button></div></div>`;
+const daysSince = (s) => Math.round((toDate(today()) - toDate(s)) / 864e5);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/* At most one message at a time, the most pressing first. */
 function notice() {
+  if (prefs.found) {
+    return card(`${plural(prefs.found, 'expense')} from the old FinPulse ${prefs.found === 1 ? 'is' : 'are'} here.`, 'Carry on with them, or start with an empty book. You can bring them back later from Settings.', 'Keep them', 'keep-old', 'Start fresh', 'start-fresh');
+  }
   const wrong = misdated();
   if (wrong.length && !prefs.datesChecked) {
-    return `<div class="note"><p><b>${plural(wrong.length, 'expense')} may have the wrong date.</b> The old app stamped new entries as 21 December, whatever the day was. The day you really saved ${wrong.length === 1 ? 'it' : 'each one'} is known, so this can be put right.</p>
-      <div><button type="button" class="btn small" data-act="fix-dates">Correct ${wrong.length === 1 ? 'the date' : 'the dates'}</button><button type="button" class="btn small quiet" data-act="keep-dates">Leave as is</button></div></div>`;
+    return card(`${plural(wrong.length, 'expense')} may have the wrong date.`, `The old app stamped new entries as 21 December, whatever the day was. The day you really saved ${wrong.length === 1 ? 'it' : 'each one'} is known, so this can be put right.`, `Correct ${wrong.length === 1 ? 'the date' : 'the dates'}`, 'fix-dates', 'Leave as is', 'keep-dates');
   }
   const others = state.transactions.filter((t) => !isMine(t));
   if (others.length && prefs.onlyMine === undefined) {
     const who = [...new Set(others.map((t) => t.addedBy))].join(' and ');
-    return `<div class="note"><p><b>${plural(others.length, 'expense')} here ${others.length === 1 ? 'was' : 'were'} added by ${esc(who)}.</b> This version is for you alone. You can hide them from every total. Nothing is deleted.</p>
-      <div><button type="button" class="btn small" data-act="only-mine">Show only mine</button><button type="button" class="btn small quiet" data-act="show-all">Keep them</button></div></div>`;
+    return card(`${plural(others.length, 'expense')} here ${others.length === 1 ? 'was' : 'were'} added by ${esc(who)}.`, 'This version is for you alone. You can hide them from every total. Nothing is deleted.', 'Show only mine', 'only-mine', 'Keep them', 'show-all');
+  }
+  if (!installed() && !prefs.noInstall && (installer || isApple)) {
+    return isApple ? card('Put FinPulse on your home screen first.', 'Tap the Share button, then Add to Home Screen, and open it from there. The installed app keeps its own entries, so ones made in this browser will not move across.', '', '', 'Got it', 'no-install')
+      : card('Put FinPulse on your home screen.', 'It opens full screen and works without internet.', 'Install', 'install', 'Not now', 'no-install');
+  }
+  if (cloud.url && syncError && pending() && (!cloud.lastSyncedAt || Date.now() - new Date(cloud.lastSyncedAt) > 3 * 864e5)) {
+    return card(`${plural(pending(), 'change')} not in your Google Sheet yet.`, `${esc(syncError)} Everything is still saved on this device.`, 'Try again', 'sync', 'Open settings', 'settings');
+  }
+  if (!cloud.url && state.transactions.length >= 15 && daysSince(prefs.lastBackup || iso(new Date(prefs.since || Date.now()))) >= 30 && !(prefs.askAfter > today())) {
+    return card(prefs.lastBackup ? `Your last backup was ${plural(daysSince(prefs.lastBackup), 'day')} ago.` : 'You have not saved a backup yet.', 'Your entries are only on this device. A backup file keeps them safe if it is lost.', 'Save a backup', 'backup', 'Later', 'backup-later');
   }
   return '';
 }
@@ -858,6 +897,7 @@ const billRow = (b, f) => {
   return `<div class="row">${tile(b.category)}<button type="button" class="t" data-act="bill" data-id="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><b>${esc(b.title)}</b><span class="${late ? 'alert' : ''}">${money(b.paid ? b.paid.amount : b.amount)}, ${text.charAt(0).toLowerCase() + text.slice(1)}</span></button>
     ${b.paid ? `<span class="good" title="Paid">${icon('check')}</span>` : `<button type="button" class="btn small" data-act="pay" data-id="${esc(b.id)}">Mark paid</button>`}</div>`;
 };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
 /* ---------- Insights ---------- */
@@ -867,10 +907,10 @@ function insightsSlab(f) {
   if (!f.list.length) fig = figure(`Spent in ${esc(monthName(f.key))}`, 0, 'There is nothing to chart yet.');
   else if (f.isNow) {
     const gap = f.budget - p.end;
-    fig = figure('Likely total by month end', p.end, (f.budget ? `${round(Math.abs(gap))} ${gap < 0 ? 'over' : 'under'} budget, ` : '') + `if you keep spending about ${round(p.rate)} a day${p.usesPast ? ', your pace now and in recent months' : ''}.`);
+    fig = figure('Likely total by month end', p.end, (f.budget ? `${round(Math.abs(gap))} ${gap < 0 ? 'over' : 'under'} budget, ` : '') + `if you keep spending about ${round(p.rate)} a day${p.usesPast ? ', your pace now and in recent months' : ''}.` + (state.monthlyIncome && p.end < state.monthlyIncome ? ` That would leave ${round(state.monthlyIncome - p.end)} of your pay.` : ''));
   } else {
     const gap = f.budget - f.spent;
-    fig = figure(`Spent in ${esc(monthName(f.key))}`, f.spent, `${round(total(f.everyday) / f.days)} a day, apart from bills.` + (f.budget ? ` ${round(Math.abs(gap))} ${gap < 0 ? 'over' : 'under'} budget.` : ''));
+    fig = figure(`Spent in ${esc(monthName(f.key))}`, f.spent, `${round(total(f.everyday) / f.seen)} a day, apart from bills.` + (f.budget ? ` ${round(Math.abs(gap))} ${gap < 0 ? 'over' : 'under'} budget.` : ''));
   }
   return fig + (f.list.length ? `<div class="slab-end">${paceChart(f, p)}</div>` : '');
 }
@@ -880,7 +920,10 @@ function paceChart(f, p) {
   const end = f.isNow ? p.end : last, top = Math.max(f.budget, end, last, 1) * 1.06;
   const x = (d) => (d / f.days) * 100, y = (v) => 100 - (v / top) * 100;
   const path = `M0 100 ` + sums.map((v, i) => `L${x(i + 1)} ${y(v)}`).join(' ');
-  const right = 100 - x(f.day);
+  // The label goes under the line, clear of where the line runs above its left end.
+  const right = 100 - x(f.day), under = y(sums[Math.max(0, f.day - 1 - Math.ceil(f.days * 0.32))] || 0);
+  const place = right < 50 ? `right:${Math.max(0, right - 6)}%;top:calc(${Math.min(88, under)}% + 6px)`
+    : `left:calc(${x(f.day)}% + 14px);${y(last) > 80 ? `top:calc(${y(last)}% - 9px)` : `top:calc(${y(last)}% + 10px)`};background:var(--slab)`;
   return `<div class="pace" id="pace" role="img" aria-label="Running total: ${esc(money(last))} by day ${f.day}${f.budget ? `, budget ${esc(money(f.budget))}` : ''}">
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       ${f.budget ? `<line class="thin" x1="0" x2="100" y1="${y(f.budget)}" y2="${y(f.budget)}"/>` : ''}
@@ -888,7 +931,7 @@ function paceChart(f, p) {
     </svg>
     ${f.budget ? `<span class="tag" style="left:0;bottom:${100 - y(f.budget)}%;padding-bottom:4px">Budget ${round(f.budget)}</span>` : ''}
     <span class="dot" style="left:${x(f.day)}%;top:${y(last)}%"></span>
-    ${f.isNow ? `<span class="tag" style="top:calc(${y(last)}% + 14px);${right < 50 ? `right:${Math.max(0, right - 6)}%` : `left:${x(f.day)}%`}">${round(last)} so far</span>` : ''}
+    ${f.isNow ? `<span class="tag" style="${place}">${round(last)} so far</span>` : ''}
     <span class="cross" id="cross" hidden></span></div>
     <div class="axis"><span style="justify-content:flex-start" id="paceRead">1 ${esc(show(f.key, { month: 'short' }))}</span><span style="justify-content:flex-end">${f.days} ${esc(show(f.key, { month: 'short' }))}</span></div>`;
 }
@@ -926,20 +969,24 @@ function planSlab(f) {
   if (!f.budget) return figure('Monthly budget', 0, 'Pick a total for the month. Bills come out first, and the rest becomes a daily amount you can spend.', '<button type="button" class="link" data-act="budget">Set a budget</button>');
   const free = Math.max(0, f.left);
   const part = (cls, n) => (n > 0 ? `<i class="${cls}" style="flex:${n}"></i>` : '');
-  return figure('Monthly budget', f.budget, f.left < 0 ? `You are ${round(Math.abs(f.left))} past it.` : f.isNow ? `That leaves ${round(f.even)} a day after bills.` : `${round(free)} was left over.`, '<button type="button" class="link" data-act="budget">Change budget</button>')
+  return figure('Monthly budget', f.budget, f.left < 0 ? `You are ${round(Math.abs(f.left))} past it.` : f.isNow ? `That leaves ${round(f.even)} a day after bills${state.monthlyIncome > f.budget ? `, and ${round(state.monthlyIncome - f.budget)} of your pay to save` : ''}.` : `${round(free)} was left over.`, '<button type="button" class="link" data-act="budget">Change budget</button>')
     + `<div class="slab-end"><div class="split" aria-hidden="true">${part('', f.spent)}${part('due', f.due)}${part('left', free)}</div>
       <div class="split-key"><span><b class="num">${round(f.spent)}</b>Spent</span><span><b class="num">${round(f.due)}</b>Bills to pay</span><span><b class="num">${round(free)}</b>Left</span></div></div>`;
 }
 function planMain(f) {
   const cats = byCategory(f.list), limits = state.categoryBudgets || {};
   const sum = Object.values(limits).reduce((s, n) => s + (Number(n) || 0), 0);
-  const bills = f.bills.length ? f.bills.map((b) => billRow(b, f)).join('') : '<p class="sub">Add rent, electricity, broadband or subscriptions. They are set aside before your daily amount is worked out.</p>';
+  const later = (state.recurringBills || []).filter((b) => b.month && Number(b.month) !== Number(f.key.slice(5)));
+  const yearly = (state.recurringBills || []).filter((b) => b.month).reduce((s, b) => s + Number(b.amount), 0);
+  const bills = (f.bills.map((b) => billRow(b, f)).join('') || (later.length ? '' : '<p class="sub">Add rent, electricity, broadband, SIPs or insurance. They are set aside before your daily amount is worked out.</p>'))
+    + later.map((b) => `<button type="button" class="row" data-act="bill" data-id="${esc(b.id)}">${tile(b.category)}<span class="t"><b>${esc(b.title)}</b><span>${money(Number(b.amount))}, every ${MONTHS[b.month - 1]}</span></span></button>`).join('')
+    + (yearly ? `<p class="sub" style="padding-top:8px">Putting aside ${round(yearly / 12)} a month covers the yearly ones.</p>` : '');
   const rows = categories().map(([name]) => {
     const cap = Number(limits[name]) || 0, n = cats[name] || 0;
     return `<button type="button" class="crow" data-act="limit" data-cat="${esc(name)}">${tile(name)}<span><span class="top"><span>${esc(name)}</span><span class="num">${cap ? `${money(n)} of ${round(cap)}` : money(n)}</span></span>
       ${cap ? `<span class="track" style="display:block"><i class="${n > cap ? 'over' : ''}" style="width:${Math.min(100, (n / cap) * 100)}%"></i></span>` : ''}<small class="${cap && n > cap ? 'alert' : ''}">${!cap ? 'No limit' : n > cap ? `${money(n - cap)} over` : `${money(cap - n)} left`}</small></span></button>`;
   }).join('');
-  return `<section><div class="head"><h2>Monthly bills</h2><button type="button" class="btn small quiet" data-act="bill">Add bill</button></div>${bills}</section>
+  return `<section><div class="head"><h2>Bills</h2><button type="button" class="btn small quiet" data-act="bill">Add bill</button></div>${bills}</section>
     <section><h2>Category limits</h2><p class="sub">Optional. ${sum && f.budget && sum > f.budget ? `Your limits add up to ${round(sum - f.budget)} more than the budget.` : 'Tap a category to cap what you spend on it each month.'}</p>${rows}</section>`;
 }
 
@@ -1034,19 +1081,19 @@ function saveEntry() {
   const old = draft.id && state.transactions.find((t) => t.id === draft.id);
   if (old) {
     const split = old.amount !== amount || old.category !== cat ? { items: [] } : {};
-    putTx({ ...old, ...values, ...split });
+    const warning = putTx({ ...old, ...values, ...split });
     $('entry').close();
-    toast('Expense updated', () => putTx(old));
+    toast(warning || 'Expense updated', () => putTx(old));
   } else {
     const twin = entries().some((t) => t.date === values.date && t.amount === amount && t.category === cat);
     const tx = newTx({ ...values, merchant: draft.merchant || '' });
     if (view.tab !== 'home' || view.search !== null) { view.tab = 'home'; view.search = null; }
     view.month = tx.date.slice(0, 7); view.cat = ''; if (view.day !== tx.date) view.day = '';
-    putTx(tx);
+    const warning = putTx(tx);
     $('entry').close(); scrollTo(0, 0);
     const bar = document.querySelector(`#pulse [data-day="${tx.date}"] i`);
     if (bar && !matchMedia('(prefers-reduced-motion: reduce)').matches) bar.animate([{ transform: 'scaleY(.3)' }, { transform: 'scaleY(1.12)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
-    toast(twin ? `Added. There was already ${money(amount)} in ${cat} that day.` : `${money(amount)} added to ${cat}`, () => removeTx(tx.id));
+    toast(warning || (twin ? `Added. There was already ${money(amount)} in ${cat} that day.` : `${money(amount)} added to ${cat}`), () => removeTx(tx.id));
   }
 }
 function readPhoto(file) {
@@ -1082,9 +1129,17 @@ const average = (pick) => {
 };
 
 function openBudget() {
-  const avg = average(total);
-  openPanel('Monthly budget', input('fBudget', 'How much do you plan to spend in a month?', state.monthlyBudget || '', NUMBER, `Include rent and bills.${avg ? ` You spent ${round(avg)} in an average month recently.` : ''}`) + buttons(),
-    () => { state.monthlyBudget = num('fBudget'); saveSettings(); });
+  const avg = average(total), f = facts(today().slice(0, 7));
+  // Starting part-way through a month: without this, the whole budget would look unspent.
+  const midway = f.day > 2 && !entries().some((t) => t.date < addDays(today(), -1));
+  openPanel('Monthly budget', input('fBudget', 'How much do you plan to spend in a month?', state.monthlyBudget || '', NUMBER, `Include rent and bills.${avg ? ` You spent ${round(avg)} in an average month recently.` : ''}`)
+    + (midway ? input('fOpening', `Already spent in ${esc(monthName(f.key))}, roughly`, '', NUMBER, `Leave out bills you will add under Plan. If this is empty, the whole budget is shared over the ${plural(f.daysLeft, 'day')} left.`) : '')
+    + `<details ${state.monthlyIncome ? 'open' : ''}><summary>Work it out from your pay</summary><div class="pair" style="grid-template-columns:1fr 1fr">${input('fIncome', 'Take-home pay', state.monthlyIncome || '', NUMBER)}${input('fSaving', 'Want to save', state.monthlySaving || '', NUMBER)}</div><p class="hint" id="fPay">Saving is taken out first. The rest becomes your budget.</p></details>` + buttons(),
+    () => {
+      state.monthlyBudget = num('fBudget'); state.monthlyIncome = num('fIncome'); state.monthlySaving = num('fSaving');
+      if (midway && num('fOpening')) putTx(newTx({ title: OPENING, amount: num('fOpening'), date: `${f.key}-01` }));
+      saveSettings();
+    });
   $('fBudget').focus();
 }
 function openLimit(name) {
@@ -1095,13 +1150,14 @@ function openLimit(name) {
 }
 function openBill(id) {
   const b = (state.recurringBills || []).find((x) => x.id === id) || { title: '', amount: '', dueDay: Number(today().slice(8)), category: 'Utilities & Bills' };
-  openPanel(id ? 'Edit bill' : 'New monthly bill',
+  openPanel(id ? 'Edit bill' : 'New bill',
     input('fTitle', 'Name', b.title, 'type="text" placeholder="Rent, electricity, broadband"') + `<div class="pair" style="grid-template-columns:1fr 1fr">${input('fAmount', 'Amount', b.amount, NUMBER)}${input('fDay', 'Due on day', b.dueDay, 'type="number" inputmode="numeric" min="1" max="31"')}</div>
+    <label><span>Repeats</span><span class="field" style="margin:0"><select id="fRepeat"><option value="0">Every month</option>${MONTHS.map((m, i) => `<option value="${i + 1}" ${Number(b.month) === i + 1 ? 'selected' : ''}>Once a year, in ${m}</option>`).join('')}</select></span></label>
     <label><span>Category</span><span class="field" style="margin:0"><select id="fCat">${categories().map(([n]) => `<option ${n === b.category ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></span></label><p class="hint alert" id="fError" hidden></p>` + (id ? buttons('remove-bill').replace('data-act="remove-bill"', `data-act="remove-bill" data-id="${esc(id)}"`) : buttons()),
     () => {
       const title = $('fTitle').value.trim(), amount = num('fAmount');
       if (!title || !amount) { $('fError').hidden = false; $('fError').textContent = 'A bill needs a name and an amount.'; return false; }
-      const next = { payment: 'UPI', merchant: '', ...b, id: id || 'bill_' + Date.now(), title, amount, dueDay: Math.min(31, Math.max(1, parseInt($('fDay').value, 10) || 1)), category: $('fCat').value };
+      const next = { payment: 'UPI', merchant: '', ...b, id: id || 'bill_' + Date.now(), title, amount, dueDay: Math.min(31, Math.max(1, parseInt($('fDay').value, 10) || 1)), month: Number($('fRepeat').value) || 0, category: $('fCat').value };
       state.recurringBills = id ? state.recurringBills.map((x) => (x.id === id ? next : x)) : [...(state.recurringBills || []), next];
       saveSettings();
     });
@@ -1124,7 +1180,7 @@ function openSettings() {
   openPanel('Settings', `
     <div class="set" style="border:0;padding-top:0"><h3>Appearance</h3><div class="seg">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button type="button" data-act="theme" data-k="${k}" ${pressed(theme === k)}>${n}</button>`).join('')}</div></div>
     <div class="set"><h3>Backup</h3><p class="sub">${backupLine()}</p>
-      <div class="btns"><button type="button" class="btn small" data-act="backup">Save a backup</button><button type="button" class="btn small quiet" data-act="csv">Export for Excel</button><label class="btn small quiet" style="cursor:pointer">Restore or import<input type="file" id="importFile" accept=".json,.csv" hidden></label></div></div>
+      <div class="btns"><button type="button" class="btn small" data-act="backup">Save a backup</button><button type="button" class="btn small quiet" data-act="csv">Export for Excel</button>${prefs.fresh ? '<button type="button" class="btn small quiet" data-act="bring-back">Bring back old entries</button>' : ''}<label class="btn small quiet" style="cursor:pointer">Restore or import<input type="file" id="importFile" accept=".json,.csv" hidden></label></div></div>
     <div class="set"><h3>Google Sheet</h3>${cloud.url ? `<p id="syncLine" class="sub"></p><div class="btns"><button type="button" class="btn small" data-act="sync">Sync now</button><button type="button" class="btn small quiet" data-act="unsync">Disconnect</button></div>`
       : `<p class="sub">Optional. Keeps a live copy in your own Google Drive, and lets a second device share the same data.</p><div class="btns"><button type="button" class="btn small quiet" data-act="connect">Connect a sheet</button></div>`}</div>
     ${others ? `<div class="set"><h3>Whose expenses to count</h3><div class="seg"><button type="button" data-act="mine" data-k="1" ${pressed(!!prefs.onlyMine)}>Only mine</button><button type="button" data-act="mine" data-k="" ${pressed(!prefs.onlyMine)}>Everyone’s</button></div></div>` : ''}
@@ -1172,6 +1228,30 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+/* On a phone, offer the share sheet (Drive, Files, mail) where the browser allows this kind of file. */
+async function saveBackup() {
+  const name = `finpulse-backup-${today()}.json`, text = JSON.stringify(state, null, 1);
+  const file = new File([text], name, { type: 'application/json' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; download(name, text, 'application/json'); }
+  } else download(name, text, 'application/json');
+  setPref('lastBackup', today());
+  render();
+  if ($('panel').open) openSettings(); else toast('Backup saved');
+}
+function startFresh() {
+  const was = { state, prefs: { ...prefs }, cloud: { ...cloud }, outbox: { ...outbox } }, old = load(KEY.before, null) || state;
+  state = { ...state, transactions: [], recurringBills: [], categoryBudgets: {}, monthlyBudget: 0, reports: [] };
+  Object.assign(cloud, { url: '', pin: '', joined: false, lastSyncedAt: '' });
+  Object.assign(outbox, { tx: {}, settings: 0 });
+  delete prefs.found;
+  store(KEY.sync, cloud); persist(); store(KEY.before, old);
+  setPref('fresh', true); render(); scrollTo(0, 0);
+  toast('Started fresh', () => {
+    state = was.state; Object.assign(cloud, was.cloud); Object.assign(outbox, was.outbox); delete prefs.fresh; Object.assign(prefs, was.prefs);
+    store(KEY.sync, cloud); store(KEY.prefs, prefs); persist(); render(); sync();
+  });
+}
 const HEADER = ['Date', 'Title', 'Category', 'Payment', 'Amount', 'Recurring', 'Notes', 'Added By', 'Merchant', 'Report', 'Tags'];
 function toCsv() {
   const cell = (v) => (/[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ''));
@@ -1214,22 +1294,30 @@ async function importFile(file) {
       if (!Array.isArray(extra.transactions)) throw new Error('This is not a FinPulse backup.');
       list = cleanAll(extra.transactions);
     } else list = fromCsv(text);
-    const print = (t) => [t.date, t.amount, t.title.toLowerCase()].join('|');
-    const ids = new Set(state.transactions.map((t) => t.id)), seen = new Set(state.transactions.map(print));
-    const fresh = list.filter((t) => !ids.has(t.id) && !seen.has(print(t)));
-    if (extra) {
-      SETTINGS.forEach((k) => { if (extra[k] !== undefined) state[k] = extra[k]; });
-      state.recurringBills = cleanBills(state.recurringBills);
-      if (cloud.url) outbox.settings = ++outbox.n;
-    }
-    state.transactions.unshift(...fresh);
-    fresh.forEach((t) => queue(t.id, 'put'));
-    persist(); render(); $('panel').close(); syncSoon();
-    toast(`${plural(fresh.length, 'expense')} added.${list.length > fresh.length ? ` ${list.length - fresh.length} were already here.` : ''}`);
+    mergeIn(list, extra);
   } catch (e) {
     $('panel').close();
     toast('Could not import that file. ' + (e instanceof SyntaxError ? 'It is damaged or not a backup.' : e.message));
   }
+}
+/* Adds what is missing and leaves the rest alone, so importing twice does no harm. */
+function mergeIn(list, extra) {
+  const print = (t) => [t.date, t.amount, t.title.toLowerCase()].join('|');
+  const ids = new Set(state.transactions.map((t) => t.id)), seen = new Set(state.transactions.map(print));
+  const fresh = list.filter((t) => !ids.has(t.id) && !seen.has(print(t)));
+  if (extra) {
+    // What you have already set here wins. The file only fills the gaps.
+    const file = { ...extra, recurringBills: cleanBills(extra.recurringBills) }, blank = (v) => !v || (typeof v === 'object' && !Object.keys(v).length);
+    dropSampleBudget(file, extra);
+    const basics = state.transactions.length ? [] : ['currency', 'members', 'accounts'];
+    SETTINGS.forEach((k) => { if (!blank(file[k]) && (blank(state[k]) || basics.includes(k))) state[k] = file[k]; });
+    state.customCategories = [...new Set([...(state.customCategories || []), ...(file.customCategories || [])])];
+    if (cloud.url) outbox.settings = ++outbox.n;
+  }
+  state.transactions.unshift(...fresh);
+  fresh.forEach((t) => queue(t.id, 'put'));
+  persist(); render(); $('panel').close(); syncSoon();
+  toast(`${plural(fresh.length, 'expense')} added.${list.length > fresh.length ? ` ${list.length - fresh.length} were already here.` : ''}`);
 }
 
 /* The old app's date was fixed at 21 December 2026. An entry's id holds the moment it was really saved. */
@@ -1298,7 +1386,13 @@ const ACTIONS = {
   'show-all': () => { setPref('onlyMine', false); render(); },
   'fix-dates': fixDates,
   'keep-dates': () => { setPref('datesChecked', true); render(); },
-  backup: () => { download(`finpulse-backup-${today()}.json`, JSON.stringify(state, null, 1), 'application/json'); setPref('lastBackup', today()); openSettings(); },
+  backup: saveBackup,
+  'backup-later': () => { setPref('askAfter', addDays(today(), 7)); render(); },
+  'keep-old': () => { delete prefs.found; store(KEY.prefs, prefs); render(); },
+  'start-fresh': startFresh,
+  'bring-back': () => { const old = load(KEY.before, null); if (old) mergeIn(cleanAll(old.transactions || []), old); setPref('fresh', false); render(); },
+  install: async () => { const p = installer; installer = null; if (p) { p.prompt(); await p.userChoice; } render(); },
+  'no-install': () => { setPref('noInstall', true); render(); },
   csv: () => download(`finpulse-expenses-${today()}.csv`, toCsv(), 'text/csv;charset=utf-8'),
   connect: openConnect, sync,
   unsync: () => { Object.assign(cloud, { url: '', pin: '', joined: false, lastSyncedAt: '' }); Object.assign(outbox, { tx: {}, settings: 0 }); store(KEY.sync, cloud); persist(); openSettings(); },
@@ -1311,7 +1405,7 @@ const ACTIONS = {
   'new-pay': () => askName('New way to pay', 'Name, such as HDFC card', (n) => { if (!state.accounts.some((a) => a.name === n)) state.accounts = [...state.accounts, { id: 'acc_' + Date.now(), name: n }]; }),
   'del-cat': (d) => { state.customCategories = state.customCategories.filter((n) => n.trim() !== d.name); saveSettings(); openSettings(); },
   'del-pay': (d) => { state.accounts = state.accounts.filter((a) => a.name !== d.name); saveSettings(); openSettings(); },
-  erase: () => ask('Erase everything?', `All ${plural(state.transactions.length, 'expense')}, your budget and your bills will be removed from this device. ${cloud.url ? 'Your Google Sheet is disconnected first and keeps its copy.' : 'Save a backup first if you may want them again.'}`, 'Erase', () => {
+  erase: () => ask('Erase everything?', `All ${plural(state.transactions.length, 'expense')}, your budget, your bills and any copy of old FinPulse data will be removed from this browser. ${cloud.url ? 'Your Google Sheet is disconnected first and keeps its copy.' : 'Save a backup first if you may want them again.'}`, 'Erase', () => {
     Object.values(KEY).forEach((k) => { try { localStorage.removeItem(k); } catch {} });
     location.reload();
   }),
@@ -1338,6 +1432,13 @@ $('entryDate').addEventListener('click', (e) => { try { e.target.showPicker(); }
 $('entryPhoto').addEventListener('change', (e) => { if (e.target.files[0]) readPhoto(e.target.files[0]); });
 $('keys').innerHTML = KEYS.map((k) => (k === 'save' ? '<button type="submit" class="save">Save</button>' : `<button type="button" data-key="${k}" ${k === 'back' ? 'aria-label="Delete the last digit"' : ''}>${k === 'back' ? icon('back') : k}</button>`)).join('');
 $('panel').addEventListener('submit', async (e) => { e.preventDefault(); if (onPanel && (await onPanel()) !== false) $('panel').close(); });
+$('panel').addEventListener('input', (e) => {
+  if (e.target.id !== 'fIncome' && e.target.id !== 'fSaving') return;
+  const pay = num('fIncome'), save = num('fSaving');
+  if (!pay) return;
+  if (pay > save) $('fBudget').value = Math.round((pay - save) * 100) / 100;
+  $('fPay').textContent = pay <= save ? 'That is all of your pay or more.' : save ? `You would save ${Math.round((save / pay) * 100)}% of your pay. The rest is your budget.` : 'Saving is taken out first. The rest becomes your budget.';
+});
 $('panel').addEventListener('change', (e) => {
   if (e.target.id === 'importFile' && e.target.files[0]) importFile(e.target.files[0]);
   if (e.target.id === 'currency') { state.currency = e.target.value; saveSettings(); }
@@ -1358,6 +1459,8 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (view.lastToday !== today()) render(); sync(); } });
 addEventListener('online', sync);
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; render(); });
+addEventListener('appinstalled', () => { installer = null; render(); });
 addEventListener('storage', (e) => { if (e.key === KEY.state && e.newValue) { state = openState(); render(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 
