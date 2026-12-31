@@ -126,6 +126,9 @@ section + section { margin-top: 36px; }
 .row .t span { font-size: 14px; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row > .num { font-weight: 650; font-size: 17px; }
 .tile { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--c) 15%, var(--bg)); color: light-dark(color-mix(in oklab, var(--c) 82%, #17181c), color-mix(in oklab, var(--c) 45%, #ffffff)); }
+.face { font-weight: 700; font-size: 18px; }
+.slim { padding: 8px 14px; }
+.slim .t span { white-space: normal; }
 .tile svg.i { width: 20px; height: 20px; }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
@@ -192,7 +195,14 @@ dialog[open] { animation: up .24s cubic-bezier(.2, .8, .2, 1); }
 .field { display: flex; align-items: center; background: var(--soft); border-radius: 14px; min-height: 50px; }
 .field:focus-within { outline: 2px solid var(--ink); }
 .field input, .field select, .field textarea { flex: 1; width: 100%; min-height: 50px; border: 0; background: none; outline: none; padding: 0 14px; font-size: 16px; }
-.pair { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.field label { font-size: 14px; color: var(--muted); padding-left: 14px; white-space: nowrap; }
+.field label + select { padding-left: 6px; font-weight: 600; text-overflow: ellipsis; }
+.pair { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kinds button { min-height: 46px; border-radius: 14px; background: var(--soft); text-align: center; font-weight: 600; }
+.kinds [aria-checked=true] { background: var(--act); color: var(--act-ink); }
+.standing { font-size: 18px; text-align: center; }
+.standing b { display: block; font-size: 42px; font-weight: 750; font-stretch: 80%; line-height: 1.1; }
 .when { position: relative; flex: 1; text-align: center; font-weight: 600; line-height: 50px; white-space: nowrap; }
 .when input { position: absolute; inset: 0; opacity: 0; padding: 0; cursor: pointer; }
 .when input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -202,7 +212,7 @@ dialog[open] { animation: up .24s cubic-bezier(.2, .8, .2, 1); }
 .keys button:active { background: var(--line); }
 .keys .save { background: var(--act); color: var(--act-ink); font-size: 18px; font-weight: 700; }
 .keys .save:active { background: var(--act); opacity: .85; }
-.typing .keys button:not(.save), .typing #cats, .typing .pair { display: none; }
+.typing .keys button:not(.save), .typing #cats, .typing .pair, .typing .date { display: none; }
 .typing .keys, .bare .keys { grid-template-columns: 1fr; }
 .bare .keys button:not(.save) { display: none; }
 .photo { display: flex; align-items: center; gap: 12px; font-size: 15px; }
@@ -234,15 +244,34 @@ details summary { min-height: 44px; display: flex; align-items: center; font-wei
 #toast button { font-weight: 700; min-height: 44px; padding: 0 10px; text-decoration: underline; text-underline-offset: 3px; }
 #toast span { padding: 8px 8px 8px 0; }
 
-@media (max-height: 700px) and (max-width: 899px) {
+@media (max-height: 880px) and (max-width: 899px) {   /* the whole entry sheet stays in view above the keypad */
+  #entry h2 { opacity: 0; }                       /* the amount takes the title's place */
+  .amount { margin: -56px 48px 0; min-height: 52px; }
+  .amount input { font-size: 54px; }
+  #sum { min-height: 0; margin: 0; }
+  #sum:empty { display: none; }
+  .sheet { gap: 10px; }
+}
+@media (max-height: 740px) and (max-width: 899px) {
   .keys button { min-height: 44px; }
+  .amount { margin-top: -52px; min-height: 44px; }
   .amount input { font-size: 46px; }
   .sheet { gap: 8px; }
-  #sum { min-height: 0; margin: 0; }
-  #entry h2 { opacity: 0; }                       /* the amount takes the title's place */
-  .amount { margin: -52px 48px 0; min-height: 44px; }
+  #entry .field, #entry .field input, #entry .field select { min-height: 44px; }
+  #entry .when { line-height: 44px; }
   #cats button { padding: 4px 0; }
   #cats .tile { width: 34px; height: 34px; }
+}
+@media (max-height: 670px) and (max-width: 899px) {
+  .keys { gap: 5px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .keys button { min-height: 40px; }
+  #entry .chip { min-height: 36px; }
+  #cats { row-gap: 0; }
+  #sum { margin: -6px 0 -4px; line-height: 16px; font-size: 14px; }
+}
+@media (max-width: 379px) {
+  #nav [data-tab] { font-size: 12.5px; }
+  #nav .btn { padding: 0 14px 0 10px; gap: 4px; font-size: 16px; }
 }
 @media (min-width: 900px) {
   body { display: grid; grid-template: auto 1fr / minmax(400px, 42vw) 1fr; min-height: 100vh; }
@@ -261,6 +290,11 @@ details summary { min-height: 44px; display: flex; align-items: center; font-wei
   main { grid-area: 2 / 2; padding: 16px 48px 80px; max-width: 760px; width: 100%; }
   dialog { margin: auto; border-radius: 24px; }
   #toast { bottom: 32px; }
+}
+@media (min-width: 900px) and (max-width: 1080px) {
+  #nav { padding-inline: 40px 24px; }
+  #nav [data-tab] { padding: 0 8px; gap: 6px; font-size: 15px; }
+  #nav .btn { padding: 0 16px 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
 </style>
@@ -289,12 +323,14 @@ details summary { min-height: 44px; display: flex; align-items: center; font-wei
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18" /> <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /> <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /> <line x1="10" x2="10" y1="11" y2="17" /> <line x1="14" x2="14" y1="11" y2="17" /></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /> <circle cx="12" cy="13" r="3" /></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol>
 </svg>
 <header id="slab"></header>
 <nav id="nav" aria-label="Main">
   <button type="button" data-tab="home"><svg class="i"><use href="#i-house"/></svg>Home</button>
   <button type="button" data-tab="insights"><svg class="i"><use href="#i-chart"/></svg>Insights</button>
   <button type="button" data-tab="plan"><svg class="i"><use href="#i-plan"/></svg>Plan</button>
+  <button type="button" data-tab="cash"><svg class="i"><use href="#i-cash"/></svg>Cash</button>
   <button type="button" class="btn" data-act="add"><svg class="i"><use href="#i-plus"/></svg>Add</button>
 </nav>
 <main id="main"></main>
@@ -315,13 +351,14 @@ details summary { min-height: 44px; display: flex; align-items: center; font-wei
     </div>
     <div class="chips" id="entryHints"></div>
     <div class="photo" id="entryExtra" hidden></div>
+    <div class="field date">
+      <button type="button" class="icon-btn" data-act="day-back" aria-label="One day earlier"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="when"><span id="entryDayLabel"></span><input id="entryDate" type="date" aria-label="Date"></div>
+      <button type="button" class="icon-btn" id="dayOn" data-act="day-on" aria-label="One day later"><svg class="i"><use href="#i-right"/></svg></button>
+    </div>
     <div class="pair">
-      <div class="field">
-        <button type="button" class="icon-btn" data-act="day-back" aria-label="One day earlier"><svg class="i"><use href="#i-left"/></svg></button>
-        <div class="when"><span id="entryDayLabel"></span><input id="entryDate" type="date" aria-label="Date"></div>
-        <button type="button" class="icon-btn" id="dayOn" data-act="day-on" aria-label="One day later"><svg class="i"><use href="#i-right"/></svg></button>
-      </div>
       <div class="field"><select id="entryPay" aria-label="Paid with"></select></div>
+      <div class="field"><label for="entryWho">Spent by</label><select id="entryWho"></select></div>
     </div>
     <div class="keys" id="keys"></div>
   </form>
@@ -389,6 +426,18 @@ function saveSettings(values) {
   const rows = [['key', 'value']].concat(Object.keys(values).map((k) => [k, JSON.stringify(values[k])]));
   s.clearContents();
   s.getRange(1, 1, rows.length, 2).setValues(rows);
+  if (values.cash) writeCash(values);
+}
+
+/* A readable copy of the cash records. FinPulse itself reads them from Settings, so changes made here are not picked up. */
+function writeCash(values) {
+  const words = { gave: 'Gave', took: 'Took', back: 'Received back', returned: 'Returned' };
+  const list = Object.keys(values).filter((k) => /^cash(_\d+)?$/.test(k)).reduce((all, k) => all.concat(values[k] || []), []);
+  const header = ['date', 'person', 'what', 'amount', 'note', 'handledBy'];
+  const rows = [header].concat(list.sort((a, b) => (a.date < b.date ? -1 : 1)).map((c) => [c.date, c.who, words[c.kind], Number(c.amount) || 0, c.note || '', c.by || '']));
+  const s = sheet('Cash', header);
+  s.clearContents();
+  s.getRange(1, 1, rows.length, header.length).setValues(rows);
 }
 
 function doPost(e) {
@@ -538,6 +587,8 @@ const dropSampleBudget = (s, old) => {
   if (Object.values(old.categoryBudgets || {}).join() === SAMPLE_LIMITS) s.categoryBudgets = {};
 };
 
+const oldMe = (s) => (s.members || [])[cloud.deviceMemberIndex === 1 ? 1 : 0] || 'Me';
+
 function openState() {
   const raw = load(KEY.state, null);
   const old = raw && Array.isArray(raw.transactions) ? raw : null;
@@ -552,6 +603,12 @@ function openState() {
   if (!Array.isArray(s.accounts) || !s.accounts.length) {
     s.accounts = ['UPI', 'Credit Card', 'Debit Card', 'Cash', 'Net Banking'].map((name, i) => ({ id: 'acc_' + i, name }));
   }
+  // Earlier versions could hide other people's entries. Those stay hidden until they are asked for.
+  if (prefs.onlyMine) prefs.hidden = s.transactions.filter((t) => t.addedBy && t.addedBy !== oldMe(s)).map((t) => t.id);
+  delete prefs.onlyMine;
+  const names = [oldMe(s), ...s.transactions.filter((t) => !(prefs.hidden || []).includes(t.id)).map((t) => t.addedBy)].filter(Boolean);
+  if (!Array.isArray(s.people) || !s.people.length) s.people = [...new Set(names)];
+  if (!Array.isArray(s.cash)) s.cash = [];
   if (!prefs.migrated && s.transactions.length) prefs.found = s.transactions.length;
   prefs.migrated = true;
   store(KEY.prefs, prefs);
@@ -560,12 +617,14 @@ function openState() {
 
 const prefs = load(KEY.prefs, {});
 const cloud = { url: '', pin: '', deviceMemberIndex: 0, ...load(KEY.sync, {}) };
-const outbox = { tx: {}, settings: 0, n: 0, ...load(KEY.outbox, {}) };
+const outbox = { tx: {}, cash: {}, settings: 0, n: 0, ...load(KEY.outbox, {}) };
 let state = openState();
 
-const me = () => (state.members || [])[cloud.deviceMemberIndex === 1 ? 1 : 0] || 'Me';
-const isMine = (t) => !t.addedBy || t.addedBy === me();
-const entries = () => (prefs.onlyMine ? state.transactions.filter(isMine) : state.transactions);
+/* Who spent it. Stored as addedBy, the name the sheet's column has always had. */
+const spender = (t) => t.addedBy || state.people[0];
+const lastPerson = () => (state.people.includes(prefs.lastPerson) ? prefs.lastPerson : state.people[0]);
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const entries = () => (prefs.hidden && prefs.hidden.length ? state.transactions.filter((t) => !prefs.hidden.includes(t.id)) : state.transactions);
 const savedAt = (t) => Number((String(t.id).match(/\d{13}/) || [0])[0]);
 const newestFirst = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : savedAt(b) - savedAt(a));
 
@@ -575,7 +634,7 @@ function persist() {
   if (!ok) toast('Storage on this device is full. Remove some bill photos in old entries, or save a backup from Settings.');
   return ok;
 }
-function queue(id, op) { if (cloud.url) outbox.tx[id] = { op, n: ++outbox.n }; }
+function queue(id, op, box = 'tx') { if (cloud.url) outbox[box][id] = { op, n: ++outbox.n }; }
 function saveSettings() { if (cloud.url) outbox.settings = ++outbox.n; persist(); render(); syncSoon(); }
 function putTx(tx) {
   const i = state.transactions.findIndex((t) => t.id === tx.id);
@@ -595,10 +654,21 @@ function removeTx(id) {
   state.transactions = state.transactions.filter((t) => t.id !== id);
   queue(id, 'del'); persist(); render(); syncSoon();
 }
+function putCash(c) {
+  const i = state.cash.findIndex((x) => x.id === c.id);
+  if (i < 0) state.cash.push(c); else state.cash[i] = c;
+  queue(c.id, 'put', 'cash');
+  const ok = persist(); render(); syncSoon();
+  return ok;
+}
+function removeCash(id) {
+  state.cash = state.cash.filter((c) => c.id !== id);
+  queue(id, 'del', 'cash'); persist(); render(); syncSoon();
+}
 const newId = (n = '') => 'tx_' + Date.now() + n + '_' + Math.random().toString(36).slice(2, 6);
 const newTx = (t) => ({
   id: newId(), title: '', merchant: '', reportName: '', category: 'Other', payment: 'UPI', date: today(), notes: '',
-  recurring: false, addedBy: me(), receipt: '', tags: [], reimbursable: null, items: [], mileage: null, ...t
+  recurring: false, addedBy: lastPerson(), receipt: '', tags: [], reimbursable: null, items: [], mileage: null, ...t
 });
 
 /* =====================================================================
@@ -659,16 +729,54 @@ function byCategory(list) {
   return out;
 }
 
+/* Cash lent and borrowed is not spending, so it never touches the figures above.
+   Each person has one running balance: above zero they owe you, below zero you owe them. */
+const CASH = { gave: [1, 'Gave'], took: [-1, 'Took'], back: [-1, 'Received back'], returned: [1, 'Returned'] };
+function cashBook(without) {
+  const book = new Map();
+  [...state.cash].filter((c) => c.id !== without).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : savedAt(a) - savedAt(b))).forEach((c) => {
+    const key = c.who.trim().toLowerCase(), p = book.get(key) || { key, name: c.who.trim(), list: [], balance: 0, since: '' };
+    const before = p.balance;
+    p.balance = Math.round((before + CASH[c.kind][0] * c.amount) * 100) / 100;
+    if (!before || before * p.balance < 0) p.since = c.date;
+    p.list.unshift(c);
+    book.set(key, p);
+  });
+  const people = [...book.values()].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance) || (a.name < b.name ? -1 : 1));
+  const sum = (list) => Math.round(list.reduce((n, p) => n + Math.abs(p.balance), 0) * 100) / 100;
+  const owed = people.filter((p) => p.balance > 0), owing = people.filter((p) => p.balance < 0);
+  return { people, owed, owing, settled: people.filter((p) => !p.balance), receive: sum(owed), give: sum(owing) };
+}
+
 /* =====================================================================
    5. Google Sheet sync. Speaks to the script you already deployed.
       Changes wait in an outbox until the sheet confirms them, so an
       expense added offline is never lost.
    ===================================================================== */
 let syncing = false, syncTimer = 0, syncError = '';
-const pending = () => Object.keys(outbox.tx).length + (outbox.settings ? 1 : 0);
+const pending = () => Object.keys(outbox.tx).length + Object.keys(outbox.cash).length + (outbox.settings ? 1 : 0);
 const syncSoon = () => { if (cloud.url) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); } };
-const SETTINGS = ['currency', 'monthlyBudget', 'monthlyIncome', 'monthlySaving', 'categoryBudgets', 'members', 'reports', 'recurringBills', 'accounts', 'policyRules', 'customMerchants', 'customCategories', 'customDescriptions'];
+const SETTINGS = ['currency', 'monthlyBudget', 'monthlyIncome', 'monthlySaving', 'categoryBudgets', 'members', 'people', 'reports', 'recurringBills', 'accounts', 'policyRules', 'customMerchants', 'customCategories', 'customDescriptions'];
 const settingsNow = () => Object.fromEntries(SETTINGS.filter((k) => state[k] !== undefined).map((k) => [k, state[k]]));
+
+/* Cash records travel in the Settings tab, which holds any value, so the script needs no change.
+   A cell has a size limit, so they are split into parts: cash, cash_2, cash_3 and so on. */
+const isCash = (k) => /^cash(_\d+)?$/.test(k);
+const readCash = (settings) => {
+  const keys = Object.keys(settings || {}).filter(isCash);
+  return keys.length ? keys.flatMap((k) => (Array.isArray(settings[k]) ? settings[k] : [])).filter((c) => c && c.id && CASH[c.kind]) : null;
+};
+const cashParts = (list) => {
+  const out = { cash: [] };
+  for (let i = 0; i * 120 < list.length; i++) out[i ? `cash_${i + 1}` : 'cash'] = list.slice(i * 120, (i + 1) * 120);
+  return out;
+};
+const withoutCash = (settings) => Object.fromEntries(Object.entries(settings || {}).filter(([k]) => !isCash(k)));
+/* The sheet's records, with this device's unsent changes laid over them. */
+const mergeCash = (theirs, jobs) => [
+  ...theirs.filter((c) => !jobs[c.id]),
+  ...state.cash.filter((c) => jobs[c.id] && jobs[c.id].op === 'put')
+];
 
 async function call(body) {
   const url = body ? cloud.url : `${cloud.url}${cloud.url.includes('?') ? '&' : '?'}pin=${encodeURIComponent(cloud.pin || '')}&t=${Date.now()}`;
@@ -698,29 +806,49 @@ async function sync() {
       if (!Object.keys(server.settings || {}).length) outbox.settings = outbox.settings || ++outbox.n;
       store(KEY.outbox, outbox);
     }
+    const sheetCash = readCash(server.settings);
+    if (!cloud.joined || !sheetCash) {
+      const known = new Set((sheetCash || []).map((c) => c.id));
+      state.cash.forEach((c) => { if (!known.has(c.id) && !outbox.cash[c.id]) outbox.cash[c.id] = { op: 'put', n: ++outbox.n }; });
+    }
+    const cashJobs = { ...outbox.cash };
     const sent = {};
     const done = (id, n) => { sent[id] = true; if (outbox.tx[id] && outbox.tx[id].n === n) delete outbox.tx[id]; store(KEY.outbox, outbox); };
     const jobs = Object.entries(outbox.tx).map(([id, job]) => [id, { ...job }]);
-    if (!have.size && jobs.length > 3) {
-      await call({ action: 'bulkReplace', transactions: state.transactions.map(({ receipt, ...t }) => t), settings: { ...server.settings, ...settingsNow() } });
-      jobs.forEach(([id, job]) => done(id, job.n));
-      outbox.settings = 0;
+    const one = async ([id, job], known) => {
+      const tx = state.transactions.find((t) => t.id === id);
+      if (job.op === 'del' || !tx) { if (known) await call({ action: 'delete', id }); }
+      else await call({ action: known ? 'update' : 'add', tx: forSheet(tx) });
+      done(id, job.n);
+    };
+    // Many changes at once, such as an import or a renamed person, go up as one table.
+    // The first script loses photo links that way, so with it only an empty sheet is filled like this.
+    const firstScript = Boolean(server.serverTime);
+    if (have.size ? jobs.length > 20 && !firstScript : jobs.length > 3) {
+      const changed = new Set(jobs.map(([id]) => id)), links = new Map((server.transactions || []).map((t) => [String(t.id), t.receipt || '']));
+      const rows = [
+        ...(server.transactions || []).filter((t) => !changed.has(String(t.id))),
+        ...state.transactions.filter((t) => changed.has(t.id) && outbox.tx[t.id] && outbox.tx[t.id].op === 'put')
+      ].map(({ receipt, ...t }) => ({ ...t, receiptUrl: links.get(String(t.id)) || (String(receipt || '').startsWith('https://') ? receipt : '') }));
+      const photos = jobs.filter(([id]) => !links.get(id) && String((state.transactions.find((t) => t.id === id) || {}).receipt || '').startsWith('data:'));
+      await call({ action: 'bulkReplace', transactions: rows });
+      jobs.filter((job) => !photos.includes(job)).forEach(([id, job]) => done(id, job.n));
+      for (const job of photos) await one(job, true);
     } else {
-      for (const [id, job] of jobs) {
-        const tx = state.transactions.find((t) => t.id === id);
-        if (job.op === 'del' || !tx) { if (have.has(id)) await call({ action: 'delete', id }); }
-        else await call({ action: have.has(id) ? 'update' : 'add', tx: forSheet(tx) });
-        done(id, job.n);
-      }
+      for (const job of jobs) await one(job, have.has(job[0]));
     }
-    if (outbox.settings) {
-      const n = outbox.settings;
-      await call({ action: 'saveSettings', settings: { ...server.settings, ...settingsNow() } });
-      if (outbox.settings === n) outbox.settings = 0;
-    } else if (server.settings) {
+    const push = outbox.settings, moreCash = Object.keys(cashJobs).length > 0;
+    if (push || moreCash) {
+      await call({ action: 'saveSettings', settings: { ...withoutCash(server.settings), ...(push ? settingsNow() : {}), ...cashParts(mergeCash(sheetCash || [], cashJobs)) } });
+      if (outbox.settings === push) outbox.settings = 0;
+      Object.entries(cashJobs).forEach(([id, job]) => { if (outbox.cash[id] && outbox.cash[id].n === job.n) delete outbox.cash[id]; });
+    }
+    if (!push && server.settings) {
       SETTINGS.forEach((k) => { if (server.settings[k] !== undefined && server.settings[k] !== '') state[k] = server.settings[k]; });
       state.recurringBills = cleanBills(state.recurringBills);
+      if (!Array.isArray(state.people) || !state.people.length) state.people = ['Me'];
     }
+    state.cash = mergeCash(sheetCash || [], { ...cashJobs, ...outbox.cash });
     // The sheet is the record, except for anything changed here since it was read.
     const local = new Map(state.transactions.map((t) => [t.id, t]));
     const touched = (id) => sent[id] || outbox.tx[id];
@@ -736,7 +864,7 @@ async function sync() {
     store(KEY.sync, cloud);
     return true;
   } catch (e) {
-    syncError = navigator.onLine === false || e instanceof TypeError ? 'No connection to the sheet right now.' : e.message;
+    syncError = navigator.onLine === false ? 'There is no internet right now.' : e instanceof TypeError ? 'The sheet did not answer. Check your internet, and that the script’s access is set to Anyone.' : e.message;
     return false;
   } finally {
     syncing = false; persist(); render(); paintSync();
@@ -757,7 +885,7 @@ function paintSync() {
    6. Screens
    ===================================================================== */
 let installer = null;                              // the browser's own install prompt, when it offers one
-const view = { tab: 'home', month: today().slice(0, 7), day: '', cat: '', search: null, lastToday: today() };
+const view = { tab: 'home', month: today().slice(0, 7), day: '', cat: '', who: '', search: null, lastToday: today() };
 
 function render() {
   // Left open past midnight: move on to the new month if the old one was on screen.
@@ -766,10 +894,10 @@ function render() {
     view.lastToday = today();
   }
   const f = facts(view.month);
-  $('slab').innerHTML = bar(f) + { home: homeSlab, insights: insightsSlab, plan: planSlab }[view.tab](f);
-  $('slab').dataset.over = f.isNow && f.budget > 0 && f.left < 0;
+  $('slab').innerHTML = bar(f) + { home: homeSlab, insights: insightsSlab, plan: planSlab, cash: cashSlab }[view.tab](f);
+  $('slab').dataset.over = view.tab !== 'cash' && f.isNow && f.budget > 0 && f.left < 0;
   const box = document.activeElement && document.activeElement.id === 'searchBox' ? document.activeElement.selectionStart : -1;
-  $('main').innerHTML = { home: homeMain, insights: insightsMain, plan: planMain }[view.tab](f);
+  $('main').innerHTML = { home: homeMain, insights: insightsMain, plan: planMain, cash: cashMain }[view.tab](f);
   if (box >= 0 && $('searchBox')) { $('searchBox').focus(); $('searchBox').setSelectionRange(box, box); }
   document.querySelectorAll('#nav [data-tab]').forEach((b) => (b.dataset.tab === view.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   const c = getComputedStyle($('slab')).backgroundColor;
@@ -777,9 +905,9 @@ function render() {
 }
 
 const bar = (f) => `<div class="bar">
-  <button type="button" class="icon-btn" data-act="month" data-n="-1" aria-label="Previous month">${icon('left')}</button>
+  ${view.tab === 'cash' ? '<span class="month" style="padding-left:10px">Cash given and taken</span>' : `<button type="button" class="icon-btn" data-act="month" data-n="-1" aria-label="Previous month">${icon('left')}</button>
   <span class="month">${esc(monthName(f.key))}</span>
-  <button type="button" class="icon-btn" data-act="month" data-n="1" aria-label="Next month" ${f.key >= today().slice(0, 7) ? 'disabled' : ''}>${icon('right')}</button>
+  <button type="button" class="icon-btn" data-act="month" data-n="1" aria-label="Next month" ${f.key >= today().slice(0, 7) ? 'disabled' : ''}>${icon('right')}</button>`}
   <span class="gap"></span>
   <button type="button" class="icon-btn" data-act="search" aria-label="Search all expenses">${icon('search')}</button>
   <button type="button" class="icon-btn" data-act="settings" aria-label="Settings and backup">${icon('settings')}</button>
@@ -823,9 +951,11 @@ function homeSlab(f) {
   return fig + `<div class="slab-end"><div class="pulse" id="pulse">${bars}${line}</div><div class="axis" aria-hidden="true">${marks}</div></div>`;
 }
 
+/* A person's initial. The colour follows the name, so it is the same everywhere. */
+const face = (name) => { const n = [...name.toLowerCase()].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7); return `<span class="tile face" style="--c:${EXTRA_COLOURS[n % EXTRA_COLOURS.length]}" aria-hidden="true">${esc([...name.trim()][0] || '?').toUpperCase()}</span>`; };
 const txRow = (t) => {
   const name = t.title || t.category;
-  const under = [t.merchant && t.merchant !== t.title ? t.merchant : '', name === t.category ? '' : t.category, t.payment].filter(Boolean);
+  const under = [state.people.length > 1 || spender(t) !== state.people[0] ? spender(t) : '', t.merchant && t.merchant !== t.title ? t.merchant : '', name === t.category ? '' : t.category, t.payment].filter(Boolean);
   return `<button type="button" class="row" data-act="edit" data-id="${esc(t.id)}">${tile(t.category)}
     <span class="t"><b>${esc(name)}</b><span>${esc(under.join(', '))}</span></span><span class="num">${esc(money(t.amount))}</span></button>`;
 };
@@ -849,10 +979,8 @@ function notice() {
   if (wrong.length && !prefs.datesChecked) {
     return card(`${plural(wrong.length, 'expense')} may have the wrong date.`, `The old app stamped new entries as 21 December, whatever the day was. The day you really saved ${wrong.length === 1 ? 'it' : 'each one'} is known, so this can be put right.`, `Correct ${wrong.length === 1 ? 'the date' : 'the dates'}`, 'fix-dates', 'Leave as is', 'keep-dates');
   }
-  const others = state.transactions.filter((t) => !isMine(t));
-  if (others.length && prefs.onlyMine === undefined) {
-    const who = [...new Set(others.map((t) => t.addedBy))].join(' and ');
-    return card(`${plural(others.length, 'expense')} here ${others.length === 1 ? 'was' : 'were'} added by ${esc(who)}.`, 'This version is for you alone. You can hide them from every total. Nothing is deleted.', 'Show only mine', 'only-mine', 'Keep them', 'show-all');
+  if (prefs.hidden && prefs.hidden.length && !prefs.hiddenSeen) {
+    return card(`${plural(prefs.hidden.length, 'older expense')} by other people ${prefs.hidden.length === 1 ? 'is' : 'are'} still left out.`, 'You chose that earlier. FinPulse can now show who spent what, so you may want to count them.', 'Count them', 'count-all', 'Leave out', 'leave-out');
   }
   if (!installed() && !prefs.noInstall && (installer || isApple)) {
     return isApple ? card('Put FinPulse on your home screen first.', 'Tap the Share button, then Add to Home Screen, and open it from there. The installed app keeps its own entries, so ones made in this browser will not move across.', '', '', 'Got it', 'no-install')
@@ -872,19 +1000,21 @@ function homeMain(f) {
     return `<div class="search">${icon('search')}<input id="searchBox" type="search" placeholder="Search every month" aria-label="Search every month" value="${esc(view.search)}" autocomplete="off">
       <button type="button" class="icon-btn" data-act="search-close" aria-label="Close search">${icon('x')}</button></div><div id="results">${searchResults()}</div>`;
   }
-  const picked = view.day || view.cat;
-  const list = f.list.filter((t) => (!view.day || t.date === view.day) && (!view.cat || byCategory([t])[view.cat] !== undefined));
-  const filter = picked ? `<div class="head"><button type="button" class="chip" data-act="unfilter" aria-label="Show the whole month again">${esc(view.cat || dayName(view.day))}${icon('x')}</button><span class="num">${money(view.cat ? byCategory(list)[view.cat] || 0 : total(list))}</span></div>` : '';
+  const picked = view.day || view.cat || view.who;
+  const list = f.list.filter((t) => (!view.day || t.date === view.day) && (!view.cat || byCategory([t])[view.cat] !== undefined) && (!view.who || spender(t) === view.who));
+  const filter = picked ? `<div class="head"><button type="button" class="chip" data-act="unfilter" aria-label="Show the whole month again">${esc(view.who || view.cat || dayName(view.day))}${icon('x')}</button><span class="num">${money(view.cat ? byCategory(list)[view.cat] || 0 : total(list))}</span></div>` : '';
   const due = f.isNow && !picked ? f.bills.filter((b) => !b.paid && b.dueDay - f.day <= 5) : [];
   const bills = due.length ? `<section class="note"><b>Bills to pay</b>${due.map((b) => billRow(b, f)).join('')}</section>` : '';
+  const book = cashBook(), owed = [book.receive ? `${money(book.receive)} to receive` : '', book.give ? `${money(book.give)} to return` : ''].filter(Boolean).join(', ');
+  const cash = f.isNow && !picked && owed ? `<button type="button" class="row note slim" data-tab="cash"><span class="tile" style="--c:#0f8a72">${icon('cash')}</span><span class="t"><b>Cash</b><span>${owed}</span></span>${icon('right')}</button>` : '';
   const body = list.length ? ledger(list) : `<div class="empty"><h2>${picked ? 'Nothing here' : `Nothing recorded in ${esc(monthName(f.key))}`}</h2><p>${picked ? 'No expenses match this.' : f.isNow ? 'Add your first expense. An amount is enough, the rest is optional.' : 'Go to another month with the arrows at the top.'}</p>${f.isNow && !picked ? '<button type="button" class="btn" data-act="add">' + icon('plus') + 'Add an expense</button>' : ''}</div>`;
-  return (picked ? '' : notice()) + bills + filter + `<section aria-label="Expenses">${body}</section>`;
+  return (picked ? '' : notice()) + bills + cash + filter + `<section aria-label="Expenses">${body}</section>`;
 }
 function searchResults() {
   const words = view.search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return '<p class="sub">Search by what you bought, where, the category, how you paid, or the amount.</p>';
+  if (!words.length) return '<p class="sub">Search by what you bought, where, who spent it, the category, how you paid, or the amount.</p>';
   const hits = entries().filter((t) => {
-    const text = [t.title, t.merchant, t.category, t.payment, t.notes, t.amount, (t.tags || []).join(' ')].join(' ').toLowerCase();
+    const text = [t.title, spender(t), t.merchant, t.category, t.payment, t.notes, t.amount, (t.tags || []).join(' ')].join(' ').toLowerCase();
     return words.every((w) => text.includes(w));
   });
   const first = [...hits].sort(newestFirst).slice(0, 200);
@@ -952,6 +1082,10 @@ function insightsMain(f) {
       <span class="track" style="display:block"><i style="width:${(n / max) * 100}%"></i></span><small>${cmp}</small></span></button>`;
   }).join('');
 
+  const people = Object.entries(f.list.reduce((o, t) => ({ ...o, [spender(t)]: [...(o[spender(t)] || []), t] }), {})).map(([name, list]) => [name, total(list), list.length]).sort((a, b) => b[1] - a[1]);
+  const who = state.people.length > 1 || people.length > 1 ? `<section><h2>Who spent</h2><p class="sub">Tap a name to see only their expenses.</p>${people.map(([name, n, count]) => `<button type="button" class="crow" data-act="who" data-who="${esc(name)}">${face(name)}<span><span class="top"><span>${esc(name)}</span><span class="num">${money(n)}</span></span>
+      <span class="track" style="display:block"><i style="width:${(n / people[0][1]) * 100}%"></i></span><small>${Math.round((n / f.spent) * 100)}% of the month, ${plural(count, 'expense')}</small></span></button>`).join('')}</section>` : '';
+
   const months = Array.from({ length: 6 }, (_, i) => addMonths(f.key, i - 5)).map((k) => [k, total(inMonth(k))]);
   const high = Math.max(...months.map((m) => m[1]), 1), used = months.filter(([k, n]) => n && k < today().slice(0, 7));
   const cols = months.map(([k, n]) => `<button type="button" class="${k === f.key ? 'on' : ''}" data-act="goto" data-month="${k}" aria-label="${esc(monthName(k))}, ${esc(money(n))}"><span class="num">${n ? short(n) : ''}</span><i style="height:${(n / high) * 72}%"></i>${esc(show(k, { month: 'short' }))}</button>`).join('');
@@ -960,6 +1094,7 @@ function insightsMain(f) {
   f.list.forEach((t) => { const k = (t.merchant || t.title || t.category).trim(); (places[k.toLowerCase()] ||= { name: k, n: 0, sum: 0, cat: t.category }); const p = places[k.toLowerCase()]; p.n++; p.sum += t.amount; });
   const often = Object.values(places).filter((p) => p.n > 1).sort((a, b) => b.sum - a.sum).slice(0, 5);
   return `<section><h2>Where it went</h2><p class="sub">${intro}</p>${rows}</section>
+    ${who}
     ${used.length ? `<section><h2>Last six months</h2><p class="sub">${round(total(used.map(([, n]) => ({ amount: n }))) / used.length)} in an average month.</p><div class="months">${cols}</div></section>` : ''}
     ${often.length ? `<section><h2>Habits that add up</h2><p class="sub">What you paid for more than once this month.</p>${often.map((p) => `<button type="button" class="row" data-act="find" data-q="${esc(p.name)}">${tile(p.cat)}<span class="t"><b>${esc(p.name)}</b><span>${p.n} times, about ${round(p.sum / p.n)} each</span></span><span class="num">${money(Math.round(p.sum * 100) / 100)}</span></button>`).join('')}</section>` : ''}`;
 }
@@ -988,6 +1123,27 @@ function planMain(f) {
   }).join('');
   return `<section><div class="head"><h2>Bills</h2><button type="button" class="btn small quiet" data-act="bill">Add bill</button></div>${bills}</section>
     <section><h2>Category limits</h2><p class="sub">Optional. ${sum && f.budget && sum > f.budget ? `Your limits add up to ${round(sum - f.budget)} more than the budget.` : 'Tap a category to cap what you spend on it each month.'}</p>${rows}</section>`;
+}
+
+/* ---------- Cash given and taken ---------- */
+const APART = 'This is kept apart from your spending and budget.';
+const listNames = (list) => (list.length === 1 ? list[0].name : list.length === 2 ? `${list[0].name} and ${list[1].name}` : `${list[0].name} and ${list.length - 1} others`);
+function cashSlab() {
+  const b = cashBook();
+  if (!b.people.length) return figure('Nobody owes anybody', 0, `Record cash when you give it to someone or take it from them, and again when it comes back. ${APART}`);
+  if (!b.receive && !b.give) return figure('All settled', 0, `Nothing to receive and nothing to return. ${APART}`);
+  const fig = b.receive ? figure('You will receive', b.receive, `From ${esc(listNames(b.owed))}. ${APART}`) : figure('You have to return', b.give, `To ${esc(listNames(b.owing))}. ${APART}`);
+  return fig + (b.receive && b.give ? `<div class="slab-end"><div class="split" aria-hidden="true"><i style="flex:${b.receive}"></i><i class="left" style="flex:${b.give}"></i></div>
+    <div class="split-key"><span><b class="num">${money(b.receive)}</b>To receive</span><span><b class="num">${money(b.give)}</b>To return</span></div></div>` : '');
+}
+const dated = (d) => show(d, { day: 'numeric', month: 'short', ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
+function cashMain() {
+  const b = cashBook();
+  const row = (p) => `<div class="row">${face(p.name)}<button type="button" class="t" data-act="person" data-key="${esc(p.key)}" aria-label="See everything with ${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.balance ? `${money(Math.abs(p.balance))}, since ${dated(p.since)}` : `Settled on ${dated(p.list[0].date)}`}</span></button>
+    ${p.balance ? `<button type="button" class="btn small" data-act="settle" data-key="${esc(p.key)}">${p.balance > 0 ? 'Received' : 'Returned'}</button>` : `<span class="good" title="Settled">${icon('check')}</span>`}</div>`;
+  const part = (title, list) => (list.length ? `<section><h2>${title}</h2>${list.map(row).join('')}</section>` : '');
+  if (!b.people.length) return `<div class="empty"><h2>No cash records yet</h2><p>Add one when you give cash to someone or take it from them. Part payments are fine.</p><button type="button" class="btn" data-act="add">${icon('plus')}Add a cash record</button></div>`;
+  return part('To receive', b.owed) + part('To return', b.owing) + part('Settled', b.settled);
 }
 
 /* =====================================================================
@@ -1023,7 +1179,7 @@ function guessCategory(note) {
 }
 
 function openEntry(tx) {
-  const last = [...state.transactions].filter(isMine).sort((a, b) => savedAt(b) - savedAt(a))[0];
+  const last = [...state.transactions].sort((a, b) => savedAt(b) - savedAt(a))[0];
   const inView = view.day && view.day <= today() ? view.day : today();
   draft = tx ? { ...tx, picked: true } : { cat: '', date: inView, receipt: '', picked: false };
   draft.cat = tx ? tx.category : '';
@@ -1036,11 +1192,17 @@ function openEntry(tx) {
   const names = state.accounts.map((a) => a.name), pay = tx ? tx.payment : last && names.includes(last.payment) ? last.payment : names[0];
   $('entryPay').innerHTML = [...new Set([...names, pay])].map((n) => `<option>${esc(n)}</option>`).join('');
   $('entryPay').value = pay;
+  paintPeople(tx ? spender(tx) : lastPerson());
   $('entry').classList.toggle('bare', matchMedia('(pointer: fine)').matches);
   $('entry').classList.remove('typing');
   paintEntry(); paintHints();
   $('entry').showModal();
   $('entryAmount').focus();
+}
+function paintPeople(name) {
+  draft.who = name;
+  $('entryWho').innerHTML = [...new Set([...state.people, name])].map((n) => `<option>${esc(n)}</option>`).join('') + '<option value="+">+ Add name</option>';
+  $('entryWho').value = name;
 }
 function paintEntry() {
   $('cats').innerHTML = categories().map(([n]) => `<button type="button" role="radio" aria-checked="${n === draft.cat}" data-act="pick-cat" data-cat="${esc(n)}">${tile(n)}<span${n.split(' & ')[0].length > 11 ? ' class="long"' : ''}>${esc(n.split(' & ')[0])}</span></button>`).join('');
@@ -1077,7 +1239,7 @@ function saveEntry() {
   const amount = sumOf($('entryAmount').value);
   if (!(amount > 0)) { $('sum').textContent = 'Enter an amount first.'; $('entryAmount').focus(); return; }
   const note = $('entryNote').value.trim(), cat = draft.cat || 'Other';
-  const values = { title: note || cat, amount, category: cat, payment: $('entryPay').value, date: draft.date, receipt: draft.receipt || '' };
+  const values = { title: note || cat, amount, category: cat, payment: $('entryPay').value, addedBy: draft.who, date: draft.date, receipt: draft.receipt || '' };
   const old = draft.id && state.transactions.find((t) => t.id === draft.id);
   if (old) {
     const split = old.amount !== amount || old.category !== cat ? { items: [] } : {};
@@ -1085,10 +1247,11 @@ function saveEntry() {
     $('entry').close();
     toast(warning || 'Expense updated', () => putTx(old));
   } else {
+    setPref('lastPerson', draft.who);
     const twin = entries().some((t) => t.date === values.date && t.amount === amount && t.category === cat);
     const tx = newTx({ ...values, merchant: draft.merchant || '' });
     if (view.tab !== 'home' || view.search !== null) { view.tab = 'home'; view.search = null; }
-    view.month = tx.date.slice(0, 7); view.cat = ''; if (view.day !== tx.date) view.day = '';
+    view.month = tx.date.slice(0, 7); view.cat = view.who = ''; if (view.day !== tx.date) view.day = '';
     const warning = putTx(tx);
     $('entry').close(); scrollTo(0, 0);
     const bar = document.querySelector(`#pulse [data-day="${tx.date}"] i`);
@@ -1173,17 +1336,91 @@ function payBill(id) {
   toast(`${b.title} marked as paid`, () => removeTx(tx.id));
 }
 
+/* ---------- People ---------- */
+/* Adds a name once. Typing one that exists simply picks it. */
+function addPerson(name) {
+  const known = state.people.find((n) => sameName(n, name));
+  if (known) return known;
+  state.people = [...state.people, name];
+  saveSettings();
+  return name;
+}
+function openName(name, then) {
+  openPanel(name ? 'Change name' : 'Add a name', input('fName', 'Name', name || '', 'type="text" maxlength="24" autocapitalize="words"') + '<p class="hint alert" id="fError" hidden></p>'
+    + (name ? `<p class="hint">A new name also appears on ${esc(name)}’s past expenses. Removing the name only takes it out of the list, and past expenses stay.</p>` : '') + (name && state.people.length > 1 ? buttons('remove-person').replace('data-act="remove-person"', `data-act="remove-person" data-name="${esc(name)}"`) : buttons()),
+    () => {
+      const next = $('fName').value.trim().replace(/^\+/, '').trim();
+      const fail = (m) => { $('fError').hidden = false; $('fError').textContent = m; return false; };
+      if (!next) return fail('Type a name first.');
+      if (!name) return then(addPerson(next));
+      if (state.people.some((n) => n !== name && sameName(n, next))) return fail('That name is already in the list.');
+      renamePerson(name, next); openSettings(); return false;
+    });
+  $('fName').focus();
+}
+function renamePerson(name, next) {
+  state.transactions = state.transactions.map((t) => { if (spender(t) !== name) return t; queue(t.id, 'put'); return { ...t, addedBy: next }; });
+  state.cash = state.cash.map((c) => { if (c.by !== name) return c; queue(c.id, 'put', 'cash'); return { ...c, by: next }; });
+  state.people = state.people.map((n) => (n === name ? next : n));
+  if (prefs.lastPerson === name) setPref('lastPerson', next);
+  saveSettings();
+}
+
+/* ---------- Cash records ---------- */
+let cashKind = 'gave';
+function openCash(c) {
+  const old = c.id && state.cash.find((x) => x.id === c.id), book = cashBook(c.id), names = book.people.map((p) => p.name);
+  cashKind = c.kind || 'gave';
+  const by = c.by || lastPerson();
+  openPanel(old ? 'Edit cash record' : 'Cash given or taken', `<div class="kinds" role="radiogroup" aria-label="What happened">${[['gave', 'I gave'], ['took', 'I took'], ['back', 'Received back'], ['returned', 'I returned']].map(([k, n]) => `<button type="button" role="radio" data-act="cash-kind" data-k="${k}" aria-checked="${k === cashKind}">${n}</button>`).join('')}</div>
+    <div>${input('fWho', 'Who with', c.who || '', 'type="text" maxlength="40" autocapitalize="words"')}${names.length ? `<div class="chips" style="margin-top:8px">${names.map((n) => `<button type="button" class="chip" data-act="cash-who" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
+    <div class="pair" style="grid-template-columns:1fr 1fr">${input('fAmount', 'Amount', c.amount || '', NUMBER)}${input('fDate', 'Date', c.date || today(), 'type="date"')}</div>
+    <p class="hint" id="fAfter" style="margin:0" aria-live="polite"></p>
+    ${input('fNote', 'Note (optional)', c.note || '', 'type="text" maxlength="80"')}
+    ${state.people.length > 1 ? `<label><span>Handled by</span><span class="field" style="margin:0"><select id="fBy">${[...new Set([...state.people, by])].map((n) => `<option ${n === by ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></span></label>` : ''}
+    <p class="hint alert" id="fError" hidden></p>` + (old ? buttons('remove-cash').replace('data-act="remove-cash"', `data-act="remove-cash" data-id="${esc(c.id)}"`) : buttons()),
+    () => {
+      const typed = $('fWho').value.trim(), who = names.find((n) => sameName(n, typed)) || typed, amount = num('fAmount'), date = $('fDate').value;
+      if (!who || !amount || !date) { $('fError').hidden = false; $('fError').textContent = !who ? 'Enter who it was with.' : !amount ? 'Enter an amount.' : 'Pick a date.'; return false; }
+      const next = { ...old, id: old ? old.id : 'cash_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), who, kind: cashKind, amount, date, note: $('fNote').value.trim(), by: $('fBy') ? $('fBy').value : by };
+      view.tab = 'cash';
+      if (putCash(next)) toast(`${CASH[cashKind][1]} ${money(amount)}, ${who}`, () => (old ? putCash(old) : removeCash(next.id)));
+      scrollTo(0, 0);
+    });
+  $('panel').dataset.cash = c.id || '';
+  paintAfter();
+  $(c.who ? 'fAmount' : 'fWho').focus();
+}
+/* Says where things will stand once this is saved, so a part payment or a slip is plain to see. */
+function paintAfter() {
+  const typed = $('fWho').value.trim(), amount = num('fAmount');
+  if (!typed || !amount) { $('fAfter').textContent = ''; return; }
+  const p = cashBook($('panel').dataset.cash).people.find((x) => sameName(x.name, typed));
+  const n = Math.round(((p ? p.balance : 0) + CASH[cashKind][0] * amount) * 100) / 100, name = p ? p.name : typed;
+  $('fAfter').textContent = !n ? `That settles everything with ${name}.` : n > 0 ? `${name} will owe you ${money(n)}.` : `You will owe ${name} ${money(-n)}.`;
+}
+function openPerson(key) {
+  const p = cashBook().people.find((x) => x.key === key);
+  if (!p) return;
+  const act = (kind, text, main, amount = '') => `<button type="button" class="btn ${main ? '' : 'quiet'}" data-act="cash-new" data-k="${kind}" data-name="${esc(p.name)}" data-amount="${amount}">${text}</button>`;
+  openPanel(p.name, `<p class="standing">${p.balance > 0 ? `Owes you <b class="num">${money(p.balance)}</b>` : p.balance < 0 ? `You owe <b class="num">${money(-p.balance)}</b>` : '<b>All settled</b>'}</p>
+    <div class="actions">${p.balance > 0 ? act('back', 'Received back', true, p.balance) + act('gave', 'Gave more') : p.balance < 0 ? act('returned', 'Returned', true, -p.balance) + act('took', 'Took more') : act('gave', 'I gave', true) + act('took', 'I took', true)}</div>
+    <div>${p.list.map((c) => `<button type="button" class="row" data-act="cash-edit" data-id="${esc(c.id)}"><span class="t"><b>${CASH[c.kind][1]}</b><span>${esc([dated(c.date), state.people.length > 1 && c.by ? 'by ' + c.by : '', c.note].filter(Boolean).join(', '))}</span></span><span class="num">${money(c.amount)}</span></button>`).join('')}</div>
+    <button type="button" class="link" data-act="cash-rename" data-name="${esc(p.name)}">Change this name</button>`);
+}
+
 function openSettings() {
-  const theme = prefs.theme || 'auto', others = state.transactions.some((t) => !isMine(t));
+  const theme = prefs.theme || 'auto', left = (prefs.hidden || []).length;
   const chip = (name, act, fixed) => (fixed ? `<span class="chip">${esc(name)}</span>` : `<button type="button" class="chip" data-act="${act}" data-name="${esc(name)}" aria-label="Remove ${esc(name)}">${esc(name)}${icon('x')}</button>`);
   const pressed = (on) => `aria-pressed="${on}"`;
   openPanel('Settings', `
     <div class="set" style="border:0;padding-top:0"><h3>Appearance</h3><div class="seg">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button type="button" data-act="theme" data-k="${k}" ${pressed(theme === k)}>${n}</button>`).join('')}</div></div>
     <div class="set"><h3>Backup</h3><p class="sub">${backupLine()}</p>
-      <div class="btns"><button type="button" class="btn small" data-act="backup">Save a backup</button><button type="button" class="btn small quiet" data-act="csv">Export for Excel</button>${prefs.fresh ? '<button type="button" class="btn small quiet" data-act="bring-back">Bring back old entries</button>' : ''}<label class="btn small quiet" style="cursor:pointer">Restore or import<input type="file" id="importFile" accept=".json,.csv" hidden></label></div></div>
-    <div class="set"><h3>Google Sheet</h3>${cloud.url ? `<p id="syncLine" class="sub"></p><div class="btns"><button type="button" class="btn small" data-act="sync">Sync now</button><button type="button" class="btn small quiet" data-act="unsync">Disconnect</button></div>`
+      <div class="btns"><button type="button" class="btn small" data-act="backup">Save a backup</button><button type="button" class="btn small quiet" data-act="csv">Export for Excel</button>${state.cash.length ? '<button type="button" class="btn small quiet" data-act="cash-csv">Export cash records</button>' : ''}${prefs.fresh ? '<button type="button" class="btn small quiet" data-act="bring-back">Bring back old entries</button>' : ''}<label class="btn small quiet" style="cursor:pointer">Restore or import<input type="file" id="importFile" accept=".json,.csv" hidden></label></div></div>
+    <div class="set"><h3>Google Sheet</h3>${cloud.url ? `<p id="syncLine" class="sub"></p><div class="btns"><button type="button" class="btn small" data-act="sync">Sync now</button><button type="button" class="btn small quiet" data-act="unsync">Disconnect</button><button type="button" class="btn small quiet" data-act="copy-script">Copy the script</button></div>`
       : `<p class="sub">Optional. Keeps a live copy in your own Google Drive, and lets a second device share the same data.</p><div class="btns"><button type="button" class="btn small quiet" data-act="connect">Connect a sheet</button></div>`}</div>
-    ${others ? `<div class="set"><h3>Whose expenses to count</h3><div class="seg"><button type="button" data-act="mine" data-k="1" ${pressed(!!prefs.onlyMine)}>Only mine</button><button type="button" data-act="mine" data-k="" ${pressed(!prefs.onlyMine)}>Everyone’s</button></div></div>` : ''}
+    <div class="set"><h3>People</h3><p class="sub">Who can be picked under Spent by. Tap a name to change or remove it.</p><div class="wrap">${state.people.map((n) => `<button type="button" class="chip" data-act="edit-person" data-name="${esc(n)}">${esc(n)}</button>`).join('')}<button type="button" class="chip" data-act="new-person">${icon('plus')}Add</button></div>
+      ${left ? `<p class="hint">${plural(left, 'older expense')} by other people ${left === 1 ? 'is' : 'are'} left out of your totals.</p><div class="btns"><button type="button" class="btn small quiet" data-act="count-all">Count them</button></div>` : ''}</div>
     <div class="set"><h3>Categories</h3><div class="wrap">${categories().map(([n]) => chip(n, 'del-cat', CATEGORIES.some(([c]) => c === n))).join('')}<button type="button" class="chip" data-act="new-cat">${icon('plus')}Add</button></div></div>
     <div class="set"><h3>Ways you pay</h3><div class="wrap">${state.accounts.map((a) => chip(a.name, 'del-pay', state.accounts.length === 1)).join('')}<button type="button" class="chip" data-act="new-pay">${icon('plus')}Add</button></div></div>
     <div class="set"><h3>Currency</h3><div class="field"><select id="currency" aria-label="Currency">${[['INR', 'Indian rupee (₹)'], ['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'British pound (£)']].map(([k, n]) => `<option value="${k}" ${k === state.currency ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
@@ -1191,9 +1428,9 @@ function openSettings() {
   paintSync();
 }
 function backupLine() {
-  if (!state.transactions.length) return 'Your entries stay on this device. Save a backup file now and then.';
+  if (!state.transactions.length && !state.cash.length) return 'Your entries stay on this device. Save a backup file now and then.';
   const days = prefs.lastBackup ? Math.round((toDate(today()) - toDate(prefs.lastBackup)) / 864e5) : null;
-  return `${plural(state.transactions.length, 'expense')} on this device. ${days === null ? 'Not backed up yet.' : days === 0 ? 'Backed up today.' : `Last backup ${plural(days, 'day')} ago.`}`;
+  return `${plural(state.transactions.length, 'expense')}${state.cash.length ? ` and ${plural(state.cash.length, 'cash record')}` : ''} on this device. ${days === null ? 'Not backed up yet.' : days === 0 ? 'Backed up today.' : `Last backup ${plural(days, 'day')} ago.`}`;
 }
 function openConnect() {
   openPanel('Connect a Google Sheet', input('fUrl', 'Web app address', cloud.url || '', 'type="url" inputmode="url" placeholder="https://script.google.com/…/exec"') + input('fPin', 'Passcode, if you set one', cloud.pin || '', 'type="text"') +
@@ -1208,7 +1445,7 @@ function openConnect() {
       const url = $('fUrl').value.trim(), was = { ...cloud };
       const fail = (m) => { $('fError').hidden = false; $('fError').textContent = m; };
       if (!/^https:\/\/\S+$/.test(url)) { fail('Paste the full address, starting with https://'); return false; }
-      if (url !== cloud.url) { outbox.tx = {}; outbox.settings = 0; cloud.joined = false; cloud.lastSyncedAt = ''; }
+      if (url !== cloud.url) { outbox.tx = {}; outbox.cash = {}; outbox.settings = 0; cloud.joined = false; cloud.lastSyncedAt = ''; }
       Object.assign(cloud, { url, pin: $('fPin').value.trim() });
       fail('Connecting…');
       if (await sync()) { openSettings(); toast('Connected and synced'); }
@@ -1243,7 +1480,7 @@ function startFresh() {
   const was = { state, prefs: { ...prefs }, cloud: { ...cloud }, outbox: { ...outbox } }, old = load(KEY.before, null) || state;
   state = { ...state, transactions: [], recurringBills: [], categoryBudgets: {}, monthlyBudget: 0, reports: [] };
   Object.assign(cloud, { url: '', pin: '', joined: false, lastSyncedAt: '' });
-  Object.assign(outbox, { tx: {}, settings: 0 });
+  Object.assign(outbox, { tx: {}, cash: {}, settings: 0 });
   delete prefs.found;
   store(KEY.sync, cloud); persist(); store(KEY.before, old);
   setPref('fresh', true); render(); scrollTo(0, 0);
@@ -1252,11 +1489,14 @@ function startFresh() {
     store(KEY.sync, cloud); store(KEY.prefs, prefs); persist(); render(); sync();
   });
 }
-const HEADER = ['Date', 'Title', 'Category', 'Payment', 'Amount', 'Recurring', 'Notes', 'Added By', 'Merchant', 'Report', 'Tags'];
+const HEADER = ['Date', 'Title', 'Category', 'Payment', 'Amount', 'Recurring', 'Notes', 'Spent By', 'Merchant', 'Report', 'Tags'];
 function toCsv() {
+  return csvText([HEADER, ...[...entries()].sort(newestFirst).map((t) => [t.date, t.title, t.category, t.payment, t.amount, t.recurring ? 'Yes' : 'No', t.notes, spender(t), t.merchant, t.reportName, (t.tags || []).join('; ')])]);
+}
+const cashCsv = () => csvText([['Date', 'Person', 'What', 'Amount', 'Note', 'Handled By'], ...cashBook().people.flatMap((p) => p.list).sort(newestFirst).map((c) => [c.date, c.who, CASH[c.kind][1], c.amount, c.note, c.by])]);
+function csvText(rows) {
   const cell = (v) => (/[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ''));
-  const rows = [...entries()].sort(newestFirst).map((t) => [t.date, t.title, t.category, t.payment, t.amount, t.recurring ? 'Yes' : 'No', t.notes, t.addedBy, t.merchant, t.reportName, (t.tags || []).join('; ')]);
-  return '\ufeff' + [HEADER, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
+  return '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n');
 }
 function parseCsv(text) {
   const rows = [[]];
@@ -1276,13 +1516,13 @@ function parseCsv(text) {
 function fromCsv(text) {
   const rows = parseCsv(text), head = (rows[0] || []).map((h) => h.trim().toLowerCase());
   const find = (...names) => head.findIndex((h) => names.includes(h));
-  const at = { date: find('date'), title: find('title', 'description', 'expense'), category: find('category'), payment: find('payment', 'mode'), amount: find('amount'), recurring: find('recurring'), notes: find('notes'), addedBy: find('added by'), merchant: find('merchant'), reportName: find('report') };
+  const at = { date: find('date'), title: find('title', 'description', 'expense'), category: find('category'), payment: find('payment', 'mode'), amount: find('amount'), recurring: find('recurring'), notes: find('notes'), addedBy: find('spent by', 'added by'), merchant: find('merchant'), reportName: find('report') };
   if (at.date < 0 || at.amount < 0) throw new Error('The first line needs at least Date and Amount columns.');
   return rows.slice(1).map((r, i) => {
     const get = (k) => (at[k] < 0 ? '' : (r[at[k]] || '').trim());
     const cat = categories().find(([n]) => n.toLowerCase() === get('category').toLowerCase());
     return newTx({ id: newId(String(i)), date: readDate(get('date')), title: get('title') || (cat ? cat[0] : 'Other'), category: cat ? cat[0] : 'Other', payment: get('payment') || 'UPI', amount: parseFloat(get('amount').replace(/[^\d.-]/g, '')) || 0,
-      recurring: /^yes$/i.test(get('recurring')), notes: get('notes'), addedBy: get('addedBy') || me(), merchant: get('merchant'), reportName: get('reportName') });
+      recurring: /^yes$/i.test(get('recurring')), notes: get('notes'), addedBy: get('addedBy') || lastPerson(), merchant: get('merchant'), reportName: get('reportName') });
   }).filter((t) => t.amount > 0 && /^\d{4}-\d\d-\d\d$/.test(t.date));
 }
 async function importFile(file) {
@@ -1311,10 +1551,13 @@ function mergeIn(list, extra) {
     dropSampleBudget(file, extra);
     const basics = state.transactions.length ? [] : ['currency', 'members', 'accounts'];
     SETTINGS.forEach((k) => { if (!blank(file[k]) && (blank(state[k]) || basics.includes(k))) state[k] = file[k]; });
+    if (Array.isArray(file.people)) state.people = [...state.people, ...file.people.filter((n) => !state.people.some((m) => sameName(m, n)))];
+    (file.cash || []).filter((c) => c && c.id && CASH[c.kind] && !state.cash.some((x) => x.id === c.id)).forEach((c) => { state.cash.push(c); queue(c.id, 'put', 'cash'); });
     state.customCategories = [...new Set([...(state.customCategories || []), ...(file.customCategories || [])])];
     if (cloud.url) outbox.settings = ++outbox.n;
   }
   state.transactions.unshift(...fresh);
+  fresh.forEach((t) => { if (t.addedBy && !state.people.some((n) => sameName(n, t.addedBy))) state.people.push(t.addedBy); });
   fresh.forEach((t) => queue(t.id, 'put'));
   persist(); render(); $('panel').close(); syncSoon();
   toast(`${plural(fresh.length, 'expense')} added.${list.length > fresh.length ? ` ${list.length - fresh.length} were already here.` : ''}`);
@@ -1350,10 +1593,10 @@ function applyTheme() {
   if (prefs.theme === 'light' || prefs.theme === 'dark') document.documentElement.dataset.theme = prefs.theme;
   else if (prefs.theme === 'auto') delete document.documentElement.dataset.theme;
 }
-const go = (tab) => { Object.assign(view, { tab, day: '', cat: '', search: null }); render(); scrollTo(0, 0); };
+const go = (tab) => { Object.assign(view, { tab, day: '', cat: '', who: '', search: null }); render(); scrollTo(0, 0); };
 
 const ACTIONS = {
-  add: () => openEntry(),
+  add: () => (view.tab === 'cash' ? openCash({}) : openEntry()),
   edit: (d) => { const t = state.transactions.find((x) => x.id === d.id); if (t) openEntry(t); },
   'close-entry': () => $('entry').close(),
   'close-panel': () => $('panel').close(),
@@ -1372,18 +1615,35 @@ const ACTIONS = {
   'drop-photo': () => { draft.receipt = ''; paintEntry(); },
   month: (d) => { view.month = addMonths(view.month, Number(d.n)); view.day = ''; render(); },
   goto: (d) => { view.month = d.month; render(); },
-  day: (d) => { Object.assign(view, { day: view.day === d.day ? '' : d.day, cat: '', search: null }); render(); },
-  cat: (d) => { Object.assign(view, { tab: 'home', cat: d.cat, day: '', search: null }); render(); scrollTo(0, 0); },
-  unfilter: () => { view.day = view.cat = ''; render(); },
-  search: () => { Object.assign(view, { tab: 'home', search: '', day: '', cat: '' }); render(); $('searchBox').focus(); $('searchBox').scrollIntoView({ block: 'center' }); },
+  day: (d) => { Object.assign(view, { day: view.day === d.day ? '' : d.day, cat: '', who: '', search: null }); render(); },
+  cat: (d) => { Object.assign(view, { tab: 'home', cat: d.cat, day: '', who: '', search: null }); render(); scrollTo(0, 0); },
+  who: (d) => { Object.assign(view, { tab: 'home', who: d.who, day: '', cat: '', search: null }); render(); scrollTo(0, 0); },
+  unfilter: () => { view.day = view.cat = view.who = ''; render(); },
+  search: () => { Object.assign(view, { tab: 'home', search: '', day: '', cat: '', who: '' }); render(); $('searchBox').focus(); $('searchBox').scrollIntoView({ block: 'center' }); },
   'search-close': () => { view.search = null; render(); },
-  find: (d) => { Object.assign(view, { tab: 'home', search: d.q, day: '', cat: '' }); render(); scrollTo(0, 0); },
+  find: (d) => { Object.assign(view, { tab: 'home', search: d.q, day: '', cat: '', who: '' }); render(); scrollTo(0, 0); },
   settings: openSettings, budget: openBudget, limit: (d) => openLimit(d.cat), bill: (d) => openBill(d.id), pay: (d) => payBill(d.id),
   'remove-bill': (d) => { const was = state.recurringBills; state.recurringBills = was.filter((b) => b.id !== d.id); $('panel').close(); saveSettings(); toast('Bill removed', () => { state.recurringBills = was; saveSettings(); }); },
   theme: (d) => { setPref('theme', d.k); applyTheme(); render(); openSettings(); },
-  mine: (d) => { setPref('onlyMine', !!d.k); render(); openSettings(); },
-  'only-mine': () => { setPref('onlyMine', true); render(); },
-  'show-all': () => { setPref('onlyMine', false); render(); },
+  'new-person': () => openName('', () => { openSettings(); return false; }),
+  'edit-person': (d) => openName(d.name),
+  'remove-person': (d) => { state.people = state.people.filter((n) => n !== d.name); saveSettings(); openSettings(); },
+  'count-all': () => { delete prefs.hidden; store(KEY.prefs, prefs); entries().forEach((t) => { if (!state.people.includes(spender(t))) state.people.push(spender(t)); }); saveSettings(); if ($('panel').open) openSettings(); },
+  'leave-out': () => { setPref('hiddenSeen', true); render(); },
+  person: (d) => openPerson(d.key),
+  settle: (d) => { const p = cashBook().people.find((x) => x.key === d.key); if (p) openCash({ who: p.name, amount: Math.abs(p.balance), kind: p.balance > 0 ? 'back' : 'returned' }); },
+  'cash-new': (d) => openCash({ who: d.name, kind: d.k, amount: d.amount }),
+  'cash-edit': (d) => { const c = state.cash.find((x) => x.id === d.id); if (c) openCash(c); },
+  'cash-kind': (d) => { cashKind = d.k; document.querySelectorAll('.kinds button').forEach((b) => b.setAttribute('aria-checked', b.dataset.k === cashKind)); paintAfter(); },
+  'cash-who': (d) => { $('fWho').value = d.name; paintAfter(); $('fAmount').focus(); },
+  'remove-cash': (d) => { const c = state.cash.find((x) => x.id === d.id); $('panel').close(); if (c) { removeCash(c.id); toast('Cash record removed', () => putCash(c)); } },
+  'cash-rename': (d) => openPanel('Change name', input('fName', 'Name', d.name, 'type="text" maxlength="40"') + '<p class="hint">If this matches someone already in the list, the two are joined.</p>' + buttons(), () => {
+    const next = $('fName').value.trim();
+    if (!next) return false;
+    state.cash = state.cash.map((c) => { if (!sameName(c.who, d.name)) return c; queue(c.id, 'put', 'cash'); return { ...c, who: next }; });
+    persist(); render(); syncSoon();
+  }),
+  'cash-csv': () => download(`finpulse-cash-${today()}.csv`, cashCsv(), 'text/csv;charset=utf-8'),
   'fix-dates': fixDates,
   'keep-dates': () => { setPref('datesChecked', true); render(); },
   backup: saveBackup,
@@ -1395,17 +1655,21 @@ const ACTIONS = {
   'no-install': () => { setPref('noInstall', true); render(); },
   csv: () => download(`finpulse-expenses-${today()}.csv`, toCsv(), 'text/csv;charset=utf-8'),
   connect: openConnect, sync,
-  unsync: () => { Object.assign(cloud, { url: '', pin: '', joined: false, lastSyncedAt: '' }); Object.assign(outbox, { tx: {}, settings: 0 }); store(KEY.sync, cloud); persist(); openSettings(); },
+  unsync: () => { Object.assign(cloud, { url: '', pin: '', joined: false, lastSyncedAt: '' }); Object.assign(outbox, { tx: {}, cash: {}, settings: 0 }); store(KEY.sync, cloud); persist(); openSettings(); },
   'copy-script': async () => {
     const text = $('appsScript').textContent.trim();
-    try { await navigator.clipboard.writeText(text); } catch { $('script').closest('details').open = true; $('script').select(); document.execCommand('copy'); }
+    try { await navigator.clipboard.writeText(text); } catch {
+      const box = $('script');
+      if (!box) return toast('This browser blocked copying.');
+      box.closest('details').open = true; box.select(); document.execCommand('copy');
+    }
     document.querySelector('[data-act=copy-script]').textContent = 'Copied';
   },
   'new-cat': () => askName('New category', 'Name', (n) => { state.customCategories = [...(state.customCategories || []), n]; }),
   'new-pay': () => askName('New way to pay', 'Name, such as HDFC card', (n) => { if (!state.accounts.some((a) => a.name === n)) state.accounts = [...state.accounts, { id: 'acc_' + Date.now(), name: n }]; }),
   'del-cat': (d) => { state.customCategories = state.customCategories.filter((n) => n.trim() !== d.name); saveSettings(); openSettings(); },
   'del-pay': (d) => { state.accounts = state.accounts.filter((a) => a.name !== d.name); saveSettings(); openSettings(); },
-  erase: () => ask('Erase everything?', `All ${plural(state.transactions.length, 'expense')}, your budget, your bills and any copy of old FinPulse data will be removed from this browser. ${cloud.url ? 'Your Google Sheet is disconnected first and keeps its copy.' : 'Save a backup first if you may want them again.'}`, 'Erase', () => {
+  erase: () => ask('Erase everything?', `All ${plural(state.transactions.length, 'expense')}, your cash records, your budget, your bills and any copy of old FinPulse data will be removed from this browser. ${cloud.url ? 'Your Google Sheet is disconnected first and keeps its copy.' : 'Save a backup first if you may want them again.'}`, 'Erase', () => {
     Object.values(KEY).forEach((k) => { try { localStorage.removeItem(k); } catch {} });
     location.reload();
   }),
@@ -1427,12 +1691,18 @@ $('entryNote').addEventListener('input', (e) => { if (!draft.picked) { draft.cat
 $('entryNote').addEventListener('focus', () => { if (matchMedia('(pointer: coarse)').matches) $('entry').classList.add('typing'); });
 $('entryNote').addEventListener('blur', () => setTimeout(() => $('entry').classList.remove('typing'), 120));
 $('entryNote').addEventListener('keydown', (e) => { if (e.key === 'Enter' && matchMedia('(pointer: coarse)').matches) { e.preventDefault(); e.target.blur(); } });
+$('entryWho').addEventListener('change', (e) => {
+  if (e.target.value !== '+') { draft.who = e.target.value; return; }
+  e.target.value = draft.who;                       // unless a name is saved, nothing changes
+  openName('', (name) => paintPeople(name));
+});
 $('entryDate').addEventListener('change', (e) => { if (e.target.value) { draft.date = e.target.value; paintEntry(); } });
 $('entryDate').addEventListener('click', (e) => { try { e.target.showPicker(); } catch {} });
 $('entryPhoto').addEventListener('change', (e) => { if (e.target.files[0]) readPhoto(e.target.files[0]); });
 $('keys').innerHTML = KEYS.map((k) => (k === 'save' ? '<button type="submit" class="save">Save</button>' : `<button type="button" data-key="${k}" ${k === 'back' ? 'aria-label="Delete the last digit"' : ''}>${k === 'back' ? icon('back') : k}</button>`)).join('');
 $('panel').addEventListener('submit', async (e) => { e.preventDefault(); if (onPanel && (await onPanel()) !== false) $('panel').close(); });
 $('panel').addEventListener('input', (e) => {
+  if (e.target.id === 'fWho' || (e.target.id === 'fAmount' && $('fWho'))) return paintAfter();
   if (e.target.id !== 'fIncome' && e.target.id !== 'fSaving') return;
   const pay = num('fIncome'), save = num('fSaving');
   if (!pay) return;
