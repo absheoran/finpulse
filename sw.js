@@ -1,6 +1,6 @@
 /* Fresh files when online, the saved copy when not. Calls to Google are never touched. */
-const CACHE = 'finpulse-app-v2';
-const FILES = ['./', './index.html', './manifest.json', './anek.woff2', './icon-192.png', './icon-512.png'];
+const CACHE = 'finpulse-app-v3';
+const FILES = ['./', './index.html', './manifest.json', './anek.woff2', './logo-192.png', './logo-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -17,6 +17,7 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
       return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
+    }).catch(() => caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true })
+      .then((hit) => hit || (e.request.mode === 'navigate' ? c.match('./index.html') : Response.error()))))
   );
 });
